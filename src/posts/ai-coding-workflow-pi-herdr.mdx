@@ -1,0 +1,162 @@
+---
+title: "用 pi 扩展和 herdr 重构 AI 编程工作流"
+date: 2026-09-04
+updated: 2026-09-04
+description: "距离上一篇终端工作流四个月:在模型格局快速迭代之下,我把主入口收敛到可编程的 pi,用 herdr 管理多智能体面板,并用三个自定义扩展补齐了用量治理、长任务监控和多智能体编排。"
+cover: https://img.charolron.top/images/posts/ai-coding-workflow-pi-herdr/cover-a16ae111.webp
+tags:
+  - AI 编程
+  - 工作流
+  - pi
+  - herdr
+  - agent
+categories:
+  - 工作流
+draft: false
+sticky: true
+---
+
+上一篇[《我的 AI 编程工作流》](/posts/ai-coding-workflow-terminal-tmux/)写于四月末,当时我把 Codex、Claude Code 和 opencode 三条 CLI 并行跑在 tmux 里,用一套状态联动脚本把每个窗口的「忙 / 闲 / 等确认」显示到标签上。那篇文章解决的是**看得见**的问题。
+
+四个月过去,这套配置还在用,但我的关注点已经变了。状态可见只是第一步:多个会话仍然各自为政,长任务跑起来没人盯,用量和成本没有账本,想把一个任务拆给多个智能体时更是完全靠手动开窗口。痛点从「看得见」升级成了「管得住、编得动」。
+
+这篇是系列的第二篇,记录这四个月里工作流的三个变化:主入口收敛到 pi、面板交给 herdr、以及三个自定义扩展补齐最后一块拼图。
+
+<Note type="info" title="本文定位">
+  仍然不是某个工具的入门教程,而是一次工作流演进的完整拆解:为什么收敛、怎么编排、扩展写起来是什么手感。文中扩展均为本地脱敏后的示意版本,略去了具体项目和提供商信息。
+</Note>
+
+## 四个月里,模型格局变了什么
+
+先花一节交代背景,因为它直接解释了后文的选型。
+
+这四个月大概是模型迭代最密集的一段时间。OpenAI 在七月发布了 GPT-5.6,并把它拆成了三个角色:Sol 承接复杂推理和 agent 任务,Terra 居中,Luna 主打快速低成本——从「一个旗舰模型」变成了「一个执行平台的三层产品线」。Anthropic 六月推出了高智力定位的 Fable 系列,七月底的 Opus 5 把上下文拉到 1M 并押注长时任务可靠性,九月伊始 Fable 5.1 又以降价 75% 和更低误判率落地。Google 阵营的 Gemini 3.6 Flash 继续压低 agent 工作流的单位成本。开源侧同样热闹:DeepSeek V4 系列持续迭代,GLM 从 5.2 走到 5.3 并在八月底放出了开权重、1M 上下文的 GLM-5.3-Flash;xAI 的 Grok 从 4.5 走到 4.6,重点也放在长时 agent;九月 Meta 发布了宣称编程与 agent 能力跃进的 Muse Spark 1.3,同步开源了轻量版 Glimmer。
+
+把时间线摆出来,规律很清楚:**主流模型的迭代周期已经压缩到 6-10 周一档,而且每家都在往 agent 场景卷**。这意味着把工作流绑在某一个厂商的 CLI 上,迁移成本会反复出现。我需要的不是「更强的模型」,而是一个**模型中立的载体**:换模型像换电池,工具链不动。
+
+这就是 pi 进入我工作台的方式。
+
+## pi:可编程的模型中立载体
+
+pi 是一个开源的终端 coding agent harness。我理解里的关键词是 harness(载具):它本身不绑定任何模型厂商,通过 provider 注册表对接不同的 API,模型、思考等级、上下文压缩策略都是可配置项。模型迭代再快,换的只是一行配置。
+
+但真正让我把主入口迁过来的,是它的扩展体系。pi 的扩展就是一个 TypeScript 模块,放在约定目录下即可生效,能做三类事:
+
+- **订阅生命周期事件**:会话开始、轮次结束、错误重试、压缩发生……都能挂回调;
+- **注册自定义工具**:给模型可用的工具列表里加新工具,带 JSON Schema 参数校验;
+- **注册斜杠命令和状态栏组件**:给人用的交互入口。
+
+这个设计把「agent 的行为」变成了可以自己写的代码。终端 TUI 原生适配 tmux,会话可恢复、可分支,日常的 commit、文档整理这类高频动作则沉淀成技能(skill),一条命令唤起。
+
+于是上一个时代「三个 CLI 并行」的格局,收敛成了一个 pi 常驻主力、其他 CLI 按需保留的形态。**工具数量减少了,但每个工具的可编程深度增加了。**
+
+## herdr:把 agent 当「面板舰队」管
+
+工作入口收敛到 pi 之后,新问题随之而来:我经常同时开多个 agent 面板——一个跑实现、一个跑代码审查、一个盯长任务。tmux 的 window 标签能显示状态,但「这些面板作为一个整体」的视角是缺失的:哪个面板属于哪个任务、会话断了怎么恢复、谁在等谁,都得靠脑子记。
+
+herdr 补的就是这一层。它把每个 agent 会话当成一个受管的面板,提供统一的检测、生命周期上报和原生会话恢复。对 pi 来说,接入方式是装一个官方集成扩展:
+
+```bash
+herdr integration install pi
+```
+
+这个命令会放一个 `herdr-agent-state.ts` 到 pi 的扩展目录,它的原理值得一看:pi 启动在 herdr 环境里时,会拿到 `HERDR_SOCKET_PATH` 和 `HERDR_PANE_ID` 两个环境变量;扩展订阅 pi 的生命周期事件,把 agent 状态归一化成 `working / blocked / idle` 三态,通过 unix socket 用 JSON 协议上报:
+
+```typescript
+type AgentState = "working" | "blocked" | "idle";
+
+// 核心上报逻辑(节选并简化)
+const socket = createConnection(socketPath);
+socket.on("connect", () =>
+  socket.write(`${JSON.stringify({ source: "herdr:pi", paneId, state, seq })}\n`),
+);
+```
+
+几个工程细节做得很扎实:上报带单调递增的 `seq` 防止乱序;idle 有 250ms 去抖,避免模型两轮之间的间隙被误报成空闲;对「可重试错误」(限流、5xx、网络断连等正则匹配到的瞬态错误)有宽限期,不会一报错就把面板标红。herdr 侧拿到这些状态后,舰队视图、通知、恢复都建立在它之上。
+
+值得一提的是它和上一篇那套 `tmux-ai-cli-status` 的关系:我并没有扔掉旧方案。tmux 标签层的状态联动由 `tmux-status.ts` 继续负责(hook 脚本不变),herdr 在其上提供会话级编排——**旧的观察层保留,新的管理层叠加**,演进不需要推倒重来。
+
+## 三个自定义扩展:把工作流写成代码
+
+herdr 解决了「面板舰队」,但用量、长任务、多智能体这三件事还得靠扩展自己写。以下三个是我这四个月里最常用的,代码都做了脱敏简化。
+
+### 用量洞察:给 agent 记一本账
+
+第一个扩展解决的是钱和 token 的问题。多模型混用之后,「这个月到底烧了多少」变成一笔糊涂账。我写了一个只读的用量洞察扩展:扫描本地会话文件,聚出每个项目的会话数、token 用量(输入 / 输出 / 缓存读写)、成本和工具调用分布,生成一份 Markdown 报告。
+
+```typescript
+// 注册给模型的工具入口(节选)
+export default function usageInsights(api: ExtensionAPI) {
+  api.registerTool({
+    name: "usage_insights",
+    description: "Summarize local session usage (metadata only)",
+    parameters: Type.Object({
+      days: Type.Optional(Type.Number({ maximum: 90, default: 7 })),
+    }),
+    execute: async ({ days }) => aggregate(days),
+  });
+}
+```
+
+它有一条刻意的设计约束:**只读元数据,拒绝原始对话文本**。扫描时保留显式白名单里的字段(token 数、停止原因、工具名),其余一律丢弃,报告落在项目本地目录。用量统计天然涉及隐私面,把边界写进代码比写进文档可靠。
+
+### 长任务监控:让实验自己「汇报」
+
+第二个扩展来自一个真实痛点:跑一组需要几小时的评测实验,过程在 tmux 里,但我完全不想每隔十分钟切过去看一眼。
+
+做法是把「监控」也做成 agent 的工具。每个受监控的实验登记为一份**契约**——声明它跑在哪个 tmux 会话、日志在哪、成功的标志产物是什么;扩展每 30 秒做一次只读巡检:
+
+- `tmux 会话存活 + 日志在更新` → **running**
+- `tmux 存活 + 日志超过阈值未动` → **stalled**
+- `会话结束 + 全部声明产物齐了` → **completed**
+- `会话结束 + 有产物缺失` → **failed**
+
+```typescript
+// 巡检判定的骨架(简化)
+function judge(alive: boolean, logFresh: boolean, artifactsReady: boolean): ExperimentStatus {
+  if (alive) return logFresh ? "running" : "stalled";
+  return artifactsReady ? "completed" : "failed";
+}
+```
+
+四态判定 + 状态栏计数药丸 + 跳变提醒,这套组合让我可以把实验丢进 tmux 就去干别的,状态变化会自己找上门。它同时注册了工具(agent 能查)和斜杠命令(人能查),同一个监视器服务两类使用者——这是 pi 扩展体系「工具给人也给模型」的一个舒服的实例。
+
+### 多智能体编排:一个驾驶舱,多个协作者
+
+第三个不是我写的扩展,而是社区的 pi-subagents 包,但它的配置方式值得记录。它把「父会话派发子智能体」变成一等能力:父会话是监督者,子智能体做侦察、实现、审查;支持直接派发单任务,也支持用一段 JavaScript 脚本编排并行、串行、汇总:
+
+```javascript
+// workflowScript 示意:并行审查,汇总结果
+const [docs, risks] = await runs.all([
+  { key: "docs", agent: "reviewer", task: "审查文档一致性" },
+  { key: "risks", agent: "reviewer", task: "排查回归风险" },
+]);
+return { docs: docs.output, risks: risks.output };
+```
+
+日常用得最多的形态是 **writer → challenge → review** 的三段循环:一个子智能体出初稿,一个专门挑刺简化,一个独立验收,父会话只做仲裁和终审。配合 herdr,这些子智能体各自出现在独立面板里,状态实时可见——「一个驾驶舱,多个协作者」的画面感就是这时候立起来的。
+
+<Note type="info" title="配置提示">
+  子智能体的模型可以逐个指定,不同环节用不同档位的模型(重推理环节用旗舰档,例行检查用低成本档)是控制成本最有效的一招。具体的提供商配置请参考 pi-subagents 的文档,本文略去。
+</Note>
+
+## 现在的工作台长什么样
+
+把这一切拼起来,当前的工作台分四层:
+
+- **底座是 tmux**:会话可恢复、路径继承、标签状态联动,上一篇的配置全部保留;
+- **载体是 pi**:模型中立、扩展可编程,日常主入口;
+- **舰队管理是 herdr**:多面板检测、三态上报、会话恢复;
+- **能力层是扩展矩阵**:用量治理、实验监控、多智能体编排,按需装载。
+
+和四个月前对比,变化可以浓缩成一句话:**从「多个工具的状态联动」进化到「一个可编程驾驶舱的编排能力」**。状态仍然可见,但更重要的是用量有账本、长任务有哨兵、并行协作有结构。而这六成以上的能力,来自几百行 TypeScript 的扩展代码——这是我愿意在 harness 上投入时间的根本原因:它复利。
+
+## 下一步
+
+还有两件事排在队里:一是把实验监控的「状态跳变 → 半自动推进」链路做得更完整,让下一轮实验能在无人值守下接续;二是探索多智能体之间的显式工作移交协议,现在父会话仲裁还是偏手工。
+
+工具会继续变,模型会继续换。但这次重构给我的信心是:把工作流沉淀在开放、可编程的层上,变化来的时候,改的是配置和几百行代码,而不是整个习惯。
+
+---
+
+系列上一篇:[我的 AI 编程工作流:从 IDE 到终端,再到 tmux 状态联动](/posts/ai-coding-workflow-terminal-tmux/)
