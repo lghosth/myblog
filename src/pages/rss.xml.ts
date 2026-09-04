@@ -1,37 +1,28 @@
 import rss from "@astrojs/rss";
-import type { APIContext } from "astro";
 import { getCollection } from "astro:content";
+import type { APIRoute } from "astro";
 import themeConfig from "@/theme.config";
-import { toPostHref } from "@/toolkit/posts/url";
+import { createFeedItems, getFeedUpdatedDate } from "@/toolkit/feed";
 
-// 生成站点 RSS 订阅源（/rss.xml）
-export async function GET(context: APIContext) {
+export const GET: APIRoute = async (context) => {
   const posts = await getCollection("posts");
-  const published = posts
-    .filter((post) => !post.data.draft)
-    // 加密文章构建后内容为密文，订阅端无法解密阅读；且无 description 时
-    // 会回退到 post.body 明文摘要（把正文前 150 字符泄露进订阅源）。
-    // 因此整篇从订阅源排除。
-    .filter((post) => !post.data.encrypted)
-    .toSorted((a, b) => b.data.date.getTime() - a.data.date.getTime());
-
-  const siteName = themeConfig.siteName;
-  const description =
-    themeConfig.sidebar?.description || themeConfig.brand?.subtitle || `${siteName} 的文章订阅`;
+  const site = context.site ?? new URL("https://blog.charolron.top/");
+  const items = createFeedItems(posts, site);
 
   return rss({
-    title: siteName,
-    description,
-    // 项目路由要求保留尾斜杠
-    trailingSlash: true,
-    site: context.site ?? "https://preview.astro.kaitaku.xyz",
-    items: published.map((post) => ({
-      title: post.data.title,
-      description:
-        post.data.description || (post.body ?? "").slice(0, 150).replace(/\s+/g, " ").trim(),
-      pubDate: post.data.date,
-      link: toPostHref(post.id),
-      categories: post.data.categories ?? undefined,
+    title: themeConfig.siteName,
+    description: themeConfig.sidebar?.description ?? "",
+    site,
+    customData: `<lastBuildDate>${getFeedUpdatedDate(items).toUTCString()}</lastBuildDate><atom:link href="${new URL("/rss.xml", site).toString()}" rel="self" type="application/rss+xml" />`,
+    xmlns: {
+      atom: "http://www.w3.org/2005/Atom",
+    },
+    items: items.map((item) => ({
+      title: item.title,
+      link: item.url,
+      pubDate: item.published,
+      description: item.description,
+      categories: item.categories,
     })),
   });
-}
+};

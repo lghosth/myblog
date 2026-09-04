@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
 import solid from "@astrojs/solid-js";
+import svelte from "@astrojs/svelte";
 import { defineConfig } from "astro/config";
 import { hyacinePlugin } from "@hyacine/plugin-astro";
 import { satteri } from "@astrojs/markdown-satteri";
@@ -106,7 +107,7 @@ if (themeConfig.diagnostics?.suppressFsWatcherMaxListenersWarning !== false) {
 
 // https://astro.build/config
 export default defineConfig({
-  site: "https://preview.astro.kaitaku.xyz",
+  site: "https://blog.charolron.top/",
   trailingSlash: "always",
   build: {
     format: "directory",
@@ -121,8 +122,9 @@ export default defineConfig({
     UnoCSS({
       injectReset: true,
     }),
-    // P3 完成：全部组件已迁移至 SolidJS
+    // P3 完成：全部组件已迁移至 SolidJS；仅保留 PostShare 等本地自定义组件使用 Svelte
     solid(),
+    svelte(),
     sitemap({
       filter: (url) => {
         // 排除加密文章（`/posts/<slug>/` 形式）

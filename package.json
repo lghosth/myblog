@@ -6,7 +6,7 @@
     "dev": "astro dev",
     "build:site": "astro build",
     "build:index": "pagefind --site ./dist",
-    "build": "pnpm run build:site && pnpm run build:index",
+    "build": "bun run build:site && bun run build:index",
     "preview": "astro preview",
     "astro": "astro",
     "check": "astro check --root .",
@@ -15,7 +15,7 @@
     "lint:ci": "oxlint --type-aware --type-check .",
     "format": "oxfmt .",
     "format:ci": "oxfmt --check .",
-    "test": "pnpm run test:unit",
+    "test": "vitest run src",
     "test:unit": "vitest run src",
     "e2e:smoke": "playwright test --grep @smoke",
     "e2e:critical": "playwright test --grep @critical",
@@ -24,7 +24,8 @@
     "config:deploy": "node scripts/generate-deploy-configs.mjs",
     "config:deploy:check": "node scripts/generate-deploy-configs.mjs --check",
     "hyc": "hyc",
-    "hyc:collections": "hyc collections"
+    "hyc:collections": "hyc collections",
+    "images:publish": "bun run scripts/publish-images.ts"
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "^0.3.3",
@@ -58,13 +59,16 @@
     "katex": "^0.17.0",
     "node-emoji": "^2.2.0",
     "pagefind": "^1.5.2",
+    "qrcode": "^1.5.4",
     "satteri": "^0.9.4",
     "solid-js": "^1.9.15",
+    "svelte": "^5.55.4",
     "vite-plugin-es-toolkit": "^1.1.0",
     "vite-plugin-font": "^5.1.2"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.9",
+    "@astrojs/svelte": "^7.0.0",
     "@astrojs/ts-plugin": "1.10.10",
     "@hyacine/cli": "^0.1.1",
     "@iconify-json/ri": "^1.2.10",
@@ -73,7 +77,9 @@
     "@shikijs/colorized-brackets": "^4.3.1",
     "@shikijs/transformers": "^4.3.1",
     "@solidjs/testing-library": "^0.8.10",
+    "@types/bun": "^1.3.12",
     "@types/hast": "^3.0.5",
+    "@types/qrcode": "^1.5.6",
     "@unocss/preset-attributify": "^66.7.4",
     "@unocss/preset-icons": "^66.7.4",
     "@unocss/preset-wind4": "^66.7.4",
@@ -94,8 +100,23 @@
     "vite-plugin-solid": "^2.11.14",
     "vitest": "^4.1.11"
   },
+  "overrides": {
+    "deepmerge-ts@7.1.5": "8.0.2",
+    "ip@^1.1.8": "2.0.1",
+    "rolldown": "1.1.4",
+    "uuid@^8.3.1": "11.1.1",
+    "vite@^8": "8.1.3"
+  },
   "engines": {
     "node": ">=22.12.0"
   },
-  "packageManager": "pnpm@11.22.0"
+  "packageManager": "bun@1.3.6",
+  "trustedDependencies": [
+    "cn-font-split",
+    "esbuild",
+    "koffi",
+    "onnxruntime-node",
+    "protobufjs",
+    "sharp"
+  ]
 }

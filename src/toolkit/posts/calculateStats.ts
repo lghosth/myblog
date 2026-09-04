@@ -5,6 +5,8 @@ export interface PostStats {
   totalReadingTime: string;
 }
 
+export const DEFAULT_WORDS_PER_MINUTE = 300;
+
 /**
  * Count words in a string
  * Supports multiple languages including Chinese
@@ -13,13 +15,13 @@ export function countWords(text: string): number {
   if (!text) return 0;
 
   // Remove punctuation
-  const cleanedText = text.replaceAll(/[^\w\s\u4E00-\u9FFF]/g, "");
+  const cleanedText = text.replace(/[^\w\s\u4E00-\u9FFF]/g, "");
 
   // Count Chinese characters (each character is one word)
   const chineseCount = (cleanedText.match(/[\u4E00-\u9FFF]/g) || []).length;
 
   // Remove Chinese characters and count English words
-  const englishText = cleanedText.replaceAll(/[\u4E00-\u9FFF]/g, "");
+  const englishText = cleanedText.replace(/[\u4E00-\u9FFF]/g, "");
   const englishCount = englishText
     .trim()
     .split(/\s+/)
@@ -39,20 +41,35 @@ export function calculateTotalWords(posts: Post[]): number {
 }
 
 /**
- * Format reading time based on word count
- * Default AWL=150 (Chinese), WPM=300
+ * Calculate reading minutes based on word count.
  */
-export function formatReadingTime(wordCount: number, awl: number = 150, wpm: number = 300): string {
-  // For Chinese content, use AWL-based calculation
-  // For English content, use WPM calculation
-  const readingMinutes = Math.ceil(wordCount / ((awl + wpm) / 2));
+export function calculateReadingMinutes(
+  wordCount: number,
+  wordsPerMinute: number = DEFAULT_WORDS_PER_MINUTE,
+): number {
+  if (wordCount <= 0 || wordsPerMinute <= 0) {
+    return 0;
+  }
+
+  return Math.ceil(wordCount / wordsPerMinute);
+}
+
+/**
+ * Format reading time based on word count.
+ */
+export function formatReadingTime(
+  wordCount: number,
+  wordsPerMinute: number = DEFAULT_WORDS_PER_MINUTE,
+): string {
+  const readingMinutes = calculateReadingMinutes(wordCount, wordsPerMinute);
 
   if (readingMinutes === 0) {
     return "less than a minute";
   } else if (readingMinutes === 1) {
     return "1 minute";
+  } else {
+    return `${readingMinutes} minutes`;
   }
-  return `${readingMinutes} minutes`;
 }
 
 /**
@@ -61,13 +78,13 @@ export function formatReadingTime(wordCount: number, awl: number = 150, wpm: num
 export function calculatePostStats(
   posts: Post[],
   options: {
-    awl?: number;
+    wordsPerMinute?: number;
     wpm?: number;
     timeUnit?: "minute" | "minutes";
   } = {},
 ): PostStats {
   const totalWords = calculateTotalWords(posts);
-  const totalReadingTime = formatReadingTime(totalWords, options.awl, options.wpm);
+  const totalReadingTime = formatReadingTime(totalWords, options.wordsPerMinute ?? options.wpm);
 
   return {
     totalWords,

@@ -27,12 +27,18 @@ export default defineConfig({
   },
   plugins: [
     siteUptime({
-      siteCreatedAt: "2024-01-01T00:00:00Z",
+      siteCreatedAt: "2026-04-23T00:05:01+08:00",
       prefixText: "本站已运行",
     }),
     mouseFirework({
-      count: 16,
-      radius: 80,
+      colors: [
+        "rgba(255,182,185,.9)",
+        "rgba(250,227,217,.9)",
+        "rgba(187,222,214,.9)",
+        "rgba(138,198,209,.9)",
+      ],
+      count: 30,
+      radius: 16,
     }),
     articleAgeWarning({
       maxAgeDays: 180,
@@ -40,7 +46,7 @@ export default defineConfig({
     vercount(),
     analytics({
       googleAnalytics: {
-        measurementId: "",
+        measurementId: "G-K3ECVP9V7W",
       },
       umami: {
         websiteId: "",
@@ -66,12 +72,12 @@ export default defineConfig({
     }),
     visibilityTitle({
       enable: true,
-      leaveTitle: "👀 你先忙，我等你回来~",
-      returnTitle: "🎉 欢迎回来！",
-      restoreDelay: 3000,
+      leaveTitle: "先去忙吧，我在这里等你。",
+      returnTitle: "欢迎回来。",
+      restoreDelay: 2500,
     }),
     nyxPlayer({
-      enable: true,
+      enable: false,
       urls: [
         {
           name: "默认歌单",

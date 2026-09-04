@@ -5,6 +5,7 @@ import PostHeader from "@/components/post/PostHeader.astro";
 import PostFooter from "@/components/post/PostFooter.astro";
 import HyacineOutlet from "@hyacine/plugin-astro/components/HyacineOutlet.astro";
 import PostNav from "@/components/post/PostNav.astro";
+import PostShare from "@/components/post/PostShare.svelte";
 import { currentLocale } from "@/i18n";
 import { getCollection, render } from "astro:content";
 import themeConfig from "@/theme.config";
@@ -221,6 +222,7 @@ const postPath = toPostHref(post.id);
 const permalink = import.meta.env.SITE
   ? new URL(postPath, import.meta.env.SITE).toString()
   : postPath;
+const postShareConfig = themeConfig.postShare || {};
 
 // Build postMeta for Brand component
 const postMeta = {
@@ -341,6 +343,18 @@ const postMeta = {
           showReward={false}
           license={post.data.license}
         />
+
+        {
+          postShareConfig.enable !== false && (
+            <PostShare
+              client:idle
+              url={permalink}
+              title={post.data.title}
+              copyTitle={postShareConfig.copyTitle === true}
+              qrCode={postShareConfig.qrCode !== false}
+            />
+          )
+        }
 
         {/* Hyacine Plugin Outlet: Post Footer */}
         <HyacineOutlet

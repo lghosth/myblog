@@ -35,6 +35,7 @@ import FloatingToolbar from "@/components/FloatingToolbar";
 import TwoColumnLayout from "@/layouts/TwoColumnLayout.astro";
 import ThreeColumnLayout from "@/layouts/ThreeColumnLayout.astro";
 import { generateTagCloud } from "@/toolkit/posts/generateTagCloud";
+import { buildCanonicalTags } from "@/toolkit/posts/tags";
 import { createWidgetPosts } from "@/toolkit/posts/createWidgetPosts";
 import { toTagHref } from "@/toolkit/posts/url";
 import { resolveHeaderCovers } from "@/toolkit/headerCover";
@@ -118,18 +119,13 @@ const rightSidebarPosts = shouldComputeRightSidebarRandomPosts
   : [];
 const rightSidebarTagCloud = shouldComputeRightSidebarTagCloud
   ? (() => {
-      const rightSidebarTagCounts = posts.reduce((acc, post) => {
-        post.data.tags?.forEach((tag) => {
-          acc.set(tag, (acc.get(tag) || 0) + 1);
-        });
-
-        return acc;
-      }, new Map<string, number>());
+      // 使用 canonicalTags 统一标签 slug 与显示名（与 /tags/ 页面路由规则一致）
+      const canonicalTags = buildCanonicalTags(posts);
 
       return generateTagCloud(
-        Array.from(rightSidebarTagCounts.entries()).map(([name, count]) => ({
-          name,
-          count,
+        canonicalTags.map((tag) => ({
+          name: tag.displayName,
+          count: tag.count,
         })),
         {
           minFontSize: 12,
@@ -154,10 +150,8 @@ const siteState = {
     return acc;
   }, new Set()).size,
   posts: posts.length,
-  tags: allPosts.reduce((acc, post) => {
-    post.data.tags?.forEach((tag) => acc.add(tag));
-    return acc;
-  }, new Set()).size,
+  // 标签数与 /tags/ 页面一致：按 slug 去重后的 canonical tags 数量
+  tags: buildCanonicalTags(allPosts).length,
 };
 
 const widgetPosts = createWidgetPosts(posts);

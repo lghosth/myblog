@@ -6,7 +6,7 @@
     "paths": {
       "@/*": ["./src/*"]
     },
-    "types": ["vite-plugin-font/src/font"],
+    "types": ["vite-plugin-font/src/font", "bun"],
     "noFallthroughCasesInSwitch": true,
     "noImplicitOverride": true,
     "plugins": [
@@ -15,6 +15,6 @@
       }
     ]
   },
-  "include": [".astro/types.d.ts", "src/**/*", "*.config.ts"],
+  "include": [".astro/types.d.ts", "src/**/*", "*.config.ts", "scripts/**/*"],
   "exclude": ["dist"]
 }
