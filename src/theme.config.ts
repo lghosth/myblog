@@ -135,7 +135,6 @@ export default defineConfig({
     recentComments: false,
   },
 
-
   friends: {
     title: "友链",
     description: "这里会放一些常读、常用或互相交换的站点。",

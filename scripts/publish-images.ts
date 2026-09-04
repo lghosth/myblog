@@ -1,4 +1,5 @@
-#!/usr/bin/env bun
+#!/usr/bin/env -S pnpm node
+import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFile, mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -32,10 +33,10 @@ interface PublishedImage {
 
 function printUsage(): never {
   console.error(`Usage:
-  bun run images:publish <post-slug> <mdx-file> [--write]
+  pnpm run images:publish <post-slug> <mdx-file> [--write]
 
 Example:
-  bun run images:publish ai-coding-workflow-terminal-tmux src/posts/ai-coding-workflow-terminal-tmux.mdx --write`);
+  pnpm run images:publish ai-coding-workflow-terminal-tmux src/posts/ai-coding-workflow-terminal-tmux.mdx --write`);
   process.exit(1);
 }
 
@@ -134,7 +135,8 @@ async function importSharp() {
     return mod.default;
   } catch (error) {
     throw new Error(
-      `sharp is required to convert raster images to webp: ${error instanceof Error ? error.message : String(error)}`, { cause: error },
+      `sharp is required to convert raster images to webp: ${error instanceof Error ? error.message : String(error)}`,
+      { cause: error },
     );
   }
 }
@@ -179,17 +181,21 @@ function replaceReferences(content: string, publishedImages: PublishedImage[]): 
 }
 
 async function runGit(args: string[]): Promise<string> {
-  const process = Bun.spawn(["git", ...args], {
+  const child = spawn("git", args, {
     cwd: IMAGE_REPO,
-    stdout: "pipe",
-    stderr: "pipe",
+    stdio: ["ignore", "pipe", "pipe"],
   });
 
-  const [stdout, stderr, exitCode] = await Promise.all([
-    new Response(process.stdout).text(),
-    new Response(process.stderr).text(),
-    process.exited,
-  ]);
+  const [stdout, stderr, exitCode] = await new Promise<[string, string, number | null]>(
+    (resolve, reject) => {
+      let out = "";
+      let err = "";
+      child.stdout.on("data", (chunk) => (out += chunk));
+      child.stderr.on("data", (chunk) => (err += chunk));
+      child.on("error", reject);
+      child.on("close", (code) => resolve([out, err, code]));
+    },
+  );
 
   if (exitCode !== 0) {
     throw new Error(`git ${args.join(" ")} failed\n${stderr || stdout}`);

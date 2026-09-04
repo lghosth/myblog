@@ -14,10 +14,14 @@ export interface FeedItem {
 }
 
 function uniqueStrings(values: (string | null | undefined)[]): string[] {
-  return [...new Set(values.flatMap((value) => {
-    const trimmed = value?.trim();
-    return trimmed ? [trimmed] : [];
-  }))];
+  return [
+    ...new Set(
+      values.flatMap((value) => {
+        const trimmed = value?.trim();
+        return trimmed ? [trimmed] : [];
+      }),
+    ),
+  ];
 }
 
 export function createFeedItems(
@@ -44,7 +48,9 @@ export function createFeedItems(
           title: post.data.title,
           url,
           id: url,
-          description: post.data.description ?? "",
+          // 无 description 时回退到正文前 150 字符摘要（同步自上游）
+          description:
+            post.data.description || (post.body ?? "").slice(0, 150).replace(/\s+/g, " ").trim(),
           published: post.data.date,
           updated: post.data.updated ?? post.data.date,
           categories: uniqueStrings([...(post.data.categories ?? []), ...(post.data.tags ?? [])]),
