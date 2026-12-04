@@ -2,20 +2,20 @@
 title: 关于
 description: 这里记录我是谁、这个博客在做什么，以及如何和我交流。
 date: 2026-03-29
-updated: 2026-03-29
+updated: 2026-12-04
 ---
 
 import AboutDialog from "@/components/AboutDialog";
 import themeConfig from "@/theme.config";
 import { avatar } from "@/components/Images.astro";
 
-export const aboutAuthorName = themeConfig.sidebar?.author || "作者";
+export const aboutAuthorName = themeConfig.sidebar?.author || "Charol";
 export const aboutAuthorAvatar = avatar.src;
 
 export const aboutDialogNodes = [
   {
     id: "intro",
-    text: "你好，欢迎来到关于页面。想先了解哪一部分？",
+    text: "你好，欢迎逛到这里。想先聊哪一块？",
     options: [
       {
         label: "你是谁？",
@@ -23,29 +23,29 @@ export const aboutDialogNodes = [
         nextId: "identity",
       },
       {
-        label: "这个博客在写什么？",
-        reply: "这个站点主要会分享什么内容？",
+        label: "这个博客写些什么？",
+        reply: "这里平时主要更新什么内容？",
         nextId: "blog",
       },
       {
-        label: "技术栈是什么？",
-        reply: "这个站点是怎么搭建的？",
+        label: "站点用了什么技术栈？",
+        reply: "这个博客是怎么搭起来的？",
         nextId: "stack",
       },
       {
         label: "怎么联系你？",
-        reply: "如果我想联系你，应该怎么做？",
+        reply: "想交流的话去哪找你？",
         nextId: "contact",
       },
     ],
   },
   {
     id: "identity",
-    text: "我是一名喜欢写作和折腾前端体验的开发者。这里主要记录实践、思考与长期维护过程中的经验。",
+    text: "我是 Charol，平时写代码、跑实验，也爱折腾终端工具链和前端细节。搭这个站主要是想把零散的实践和想法留个干净的归档。",
     options: [
       {
-        label: "继续：你平时最关注什么？",
-        reply: "你平时最关注哪些方向？",
+        label: "最近在折腾什么？",
+        reply: "你最近主要关注哪些方向？",
         nextId: "focus",
       },
       {
@@ -57,7 +57,7 @@ export const aboutDialogNodes = [
   },
   {
     id: "focus",
-    text: "我更关注：可维护的内容结构、可读性高的代码、以及长期可演进的主题与组件设计。",
+    text: "最近花心思比较多的是终端里的 AI 编程工作流、多智能体协作编排，以及怎么把日常高频动作沉淀成顺手的小工具。",
     options: [
       {
         label: "返回话题菜单",
@@ -68,7 +68,7 @@ export const aboutDialogNodes = [
   },
   {
     id: "blog",
-    text: "内容会覆盖 Astro、Svelte、工程化实践、主题设计，以及一些开发过程中的踩坑和复盘。",
+    text: "主要记三类内容：AI 编程工作流与工具链实战、前端与建站踩坑复盘，还有一些关于技术与行业变化的个人思考。",
     options: [
       {
         label: "返回话题菜单",
@@ -79,49 +79,39 @@ export const aboutDialogNodes = [
   },
   {
     id: "stack",
-    text: "当前站点使用 Astro + Svelte，运行时以 Bun 为主；并且会保持文章页面、搜索与组件交互体验的一致性。",
+    text: "基于 Astro + ShokaX 搭建，交互组件跑在 SolidJS 上，样式用 UnoCSS，站内搜索用 Pagefind，包管理使用 pnpm，构建后静态托管在 GitHub Pages。",
     options: [
       {
         label: "返回话题菜单",
-        reply: "技术栈很清晰，回到主菜单。",
+        reply: "回到主菜单。",
         nextId: "intro",
       },
     ],
   },
   {
     id: "contact",
-    text: "你可以通过评论区或社交链接联系我。通常我会优先回复和文章主题相关的问题与建议。",
+    text: "可以直接通过侧边栏的邮箱发信给我，常看博客的话也欢迎直接订阅 RSS。",
     options: [
       {
         label: "返回话题菜单",
-        reply: "收到，我再看看其他内容。",
+        reply: "收到，我再随便逛逛。",
         nextId: "intro",
       },
     ],
   },
 ];
 
-你好，欢迎来到这里。
+你好，我是 Charol。
 
-这个页面会长期维护，主要包含三部分：
+这里是我的个人博客，主要用来存放平时折腾 AI 工具链、终端工作流、前端工程化的记录，偶尔也写点关于技术的长文。不求日更，只希望每篇写出来的东西过半年自己回头翻还有用。
 
-1. 我是谁，以及我在持续关注什么。
-2. 这个博客会写什么、怎么写、为什么这样写。
-3. 如果你想交流，可以通过哪些方式联系我。
-
-为了减少“一次性介绍信息”带来的阅读负担，下面放了一个可交互的对话组件。你可以点击不同选项查看对应回复。
+下面放了个简短的问答卡片，点选对应按钮就能看细节：
 
 <AboutDialog
   client:load
-  title="快速对话"
-  intro="选择一个回复选项继续对话。你可以在 about.mdx 里预先定义分支与回复。"
+  title="快速问答"
+  intro="点选下方问题查看回复。"
   authorName={aboutAuthorName}
   authorAvatar={aboutAuthorAvatar}
   nodes={aboutDialogNodes}
 />
-
-你可以直接编辑 `src/content/about.mdx` 里的 `aboutDialogNodes` 来预先定义：
-
-- 对话内容（每个节点的文本）
-- 可选回复（每个按钮）
-- 对应回复（按钮跳转到哪个节点）
