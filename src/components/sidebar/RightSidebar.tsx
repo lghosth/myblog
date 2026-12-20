@@ -1,13 +1,12 @@
-import { createMemo, For, Show } from "solid-js";
+import { createMemo, createSignal, For, onMount, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { sample } from "es-toolkit/array";
 
 import { currentLocale, getT } from "@/i18n";
+import { formatContentDate } from "@/toolkit/posts/contentDate";
 import { SidebarCalendar } from "./SidebarCalendar";
-import {
-  normalizeRightSidebarCardOrder,
-  truncateRightSidebarText,
-} from "@/toolkit/ui/rightSidebar";
+import { normalizeRightSidebarCardOrder } from "@/toolkit/ui/rightSidebar";
+import type { SidebarPost, SidebarMoment } from "@/toolkit/posts/sidebar";
 
 import "./rightSidebar.css";
 
@@ -33,13 +32,8 @@ export interface TagCloudItem {
 
 export interface RightSidebarProps {
   config?: RightSidebarCardConfig;
-  /** 业务形状最小接口（与 CollectionEntry<"posts"> 结构兼容，便于测试与解耦） */
-  posts?: Array<{
-    id: string;
-    data: { title: string; description?: string | null };
-    body?: string;
-  }>;
-  moments?: Array<{ id: string; data: { date: Date }; body?: string }>;
+  posts?: SidebarPost[];
+  moment?: SidebarMoment;
   tagCloudItems?: TagCloudItem[];
   /** 公告卡内容：宿主用 Astro named slot 传入（markdown 组件在该 slot 渲染） */
   announcement?: JSX.Element;
@@ -100,26 +94,20 @@ function RecentMomentsCard(props: {
   title: string;
   icon: string;
   locale: string;
-  items: Array<{ id: string; href: string; date: Date; excerpt: string }>;
+  moment: SidebarMoment;
 }) {
   const formatDate = (date: Date): string =>
-    date.toLocaleDateString(props.locale, { month: "2-digit", day: "2-digit" });
+    formatContentDate(date, props.locale, { month: "2-digit", day: "2-digit" });
   return (
     <section class="extra-card">
       <CardHead eyebrow={props.eyebrow} title={props.title} icon={props.icon} />
       <ul class="extra-list">
-        <For each={props.items}>
-          {(moment) => (
-            <li class="extra-list__item">
-              <a href={moment.href} class="extra-list__link">
-                <span class="extra-list__meta">{formatDate(moment.date)}</span>
-                <span class="extra-list__title">
-                  {truncateRightSidebarText(moment.excerpt, 38)}
-                </span>
-              </a>
-            </li>
-          )}
-        </For>
+        <li class="extra-list__item">
+          <a href="/moments/" class="extra-list__link">
+            <span class="extra-list__meta">{formatDate(props.moment.date)}</span>
+            <span class="extra-list__title">{props.moment.excerpt}</span>
+          </a>
+        </li>
       </ul>
     </section>
   );
@@ -129,24 +117,22 @@ function RandomPostsCard(props: {
   eyebrow: string;
   title: string;
   icon: string;
-  posts: Array<{ id: string; href: string; title: string; description: string }>;
+  posts: SidebarPost[];
 }) {
+  // 构建时已打乱顺序。先用同一条卡片完成水合，再按本次访问抽选，保证链接和文案同步。
+  const [post, setPost] = createSignal(props.posts[0]);
+  onMount(() => setPost(sample(props.posts)));
+
   return (
     <section class="extra-card">
       <CardHead eyebrow={props.eyebrow} title={props.title} icon={props.icon} />
       <ul class="extra-list">
-        <For each={props.posts}>
-          {(post) => (
-            <li class="extra-list__item">
-              <a href={post.href} class="extra-list__link">
-                <span class="extra-list__title">{truncateRightSidebarText(post.title, 26)}</span>
-                <span class="extra-list__desc">
-                  {truncateRightSidebarText(post.description, 42)}
-                </span>
-              </a>
-            </li>
-          )}
-        </For>
+        <li class="extra-list__item">
+          <a href={post().href} class="extra-list__link">
+            <span class="extra-list__title">{post().title}</span>
+            <span class="extra-list__desc">{post().description}</span>
+          </a>
+        </li>
       </ul>
     </section>
   );
@@ -188,13 +174,14 @@ function TagCloudCard(props: {
 
 /**
  * 右侧栏（三栏布局的辅助栏）：卡片顺序可配、内容全静态 SSR 渲染。
- * 客户端仅两处轻交互，均由 Solid 生命周期管理（替代原 is:inline window registry hack）：
+ * 客户端交互由 Solid 生命周期管理：
+ * - 随机文章从卡片摘要中重新抽取
  * - 搜索卡按钮 → 触发全局搜索面板（#search）
  * - SidebarCalendar onMount 后刷新 today 高亮（含跨月）
  * 宿主使用：<RightSidebar client:visible ... />，公告卡内容经 named slot 注入。
  */
 export function RightSidebar(props: RightSidebarProps) {
-  const { config = {}, posts = [], moments = [], tagCloudItems = [] } = props;
+  const { config = {}, posts = [], moment, tagCloudItems = [] } = props;
 
   const locale = currentLocale;
   const t = getT(locale);
@@ -207,34 +194,12 @@ export function RightSidebar(props: RightSidebarProps) {
   const showTagCloud = config.tagCloud === true;
   const showAnnouncement = config.announcement === true && Boolean(props.announcement);
 
-  const latestMoments = moments.slice(0, 1).map((moment) => ({
-    id: moment.id,
-    href: "/moments/",
-    date: moment.data.date,
-    excerpt: (moment.body || "")
-      .replaceAll(/<[^>]*>/g, "")
-      .replaceAll(/\s+/g, " ")
-      .trim(),
-  }));
-
-  const sampledPost = showRandomPosts ? sample(posts) : undefined;
-  const shuffledPosts = sampledPost
-    ? [
-        {
-          id: sampledPost.id,
-          href: `/posts/${sampledPost.id}/`,
-          title: sampledPost.data.title,
-          description: sampledPost.data.description || sampledPost.body || "",
-        },
-      ]
-    : [];
-
   const hasContent =
     showAnnouncement ||
     showSearch ||
     showCalendar ||
-    (showRecentMoments && latestMoments.length > 0) ||
-    (showRandomPosts && shuffledPosts.length > 0) ||
+    (showRecentMoments && moment) ||
+    (showRandomPosts && posts.length > 0) ||
     (showTagCloud && tagCloudItems.length > 0);
 
   const renderCard = (key: string): JSX.Element | null => {
@@ -261,22 +226,22 @@ export function RightSidebar(props: RightSidebarProps) {
       case "calendar":
         return showCalendar ? <SidebarCalendar locale={locale} /> : null;
       case "recentMoments":
-        return showRecentMoments && latestMoments.length > 0 ? (
+        return showRecentMoments && moment ? (
           <RecentMomentsCard
             eyebrow={t("sidebar.moments.subtitle")}
             title={t("sidebar.moments.title")}
             icon="i-ri-chat-quote-line"
             locale={locale}
-            items={latestMoments}
+            moment={moment}
           />
         ) : null;
       case "randomPosts":
-        return showRandomPosts && shuffledPosts.length > 0 ? (
+        return showRandomPosts && posts.length > 0 ? (
           <RandomPostsCard
             eyebrow={t("sidebar.randomPosts.subtitle")}
             title={t("sidebar.randomPosts.title")}
             icon="i-ri-shuffle-line"
-            posts={shuffledPosts}
+            posts={posts}
           />
         ) : null;
       case "tagCloud":

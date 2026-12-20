@@ -1,3 +1,5 @@
+// 内容同步时 Vite 配置加载器可能已经关闭，在初始化插件时就加载 KaTeX。
+import { renderToString } from "katex";
 import { defineMdastPlugin, type MdastPluginDefinition } from "satteri";
 
 /**
@@ -19,10 +21,9 @@ interface RenderResult {
 export default function katex(options: KatexOptions = {}): MdastPluginDefinition {
   const throwOnError = options.throwOnError ?? false;
 
-  async function render(value: string, displayMode: boolean): Promise<RenderResult> {
-    const katexLib = (await import("katex")).default;
+  function render(value: string, displayMode: boolean): RenderResult {
     try {
-      return { rawHtml: katexLib.renderToString(value, { displayMode, throwOnError }) };
+      return { rawHtml: renderToString(value, { displayMode, throwOnError }) };
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
       return { rawHtml: `<span class="katex-error">${message}</span>` };
@@ -31,10 +32,10 @@ export default function katex(options: KatexOptions = {}): MdastPluginDefinition
 
   return defineMdastPlugin({
     name: "katex",
-    async math(node) {
+    math(node) {
       return render(node.value, true);
     },
-    async inlineMath(node) {
+    inlineMath(node) {
       return render(node.value, false);
     },
   });

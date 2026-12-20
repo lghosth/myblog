@@ -18,7 +18,6 @@ interface FloatingToolbarProps {
 function FloatingToolbar(props: FloatingToolbarProps) {
   const [scrollPercent, setScrollPercent] = createSignal(0);
   const [hasComments, setHasComments] = createSignal(false);
-  const [hasNyxPlayer, setHasNyxPlayer] = createSignal(props.hasNyxPlayer ?? true);
   const [isMobile, setIsMobile] = createSignal(false);
   const [isVisible, setIsVisible] = createSignal(true);
 
@@ -28,17 +27,6 @@ function FloatingToolbar(props: FloatingToolbarProps) {
     const scrollTop = window.scrollY || document.documentElement.scrollTop;
     const scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
     setScrollPercent(scrollHeight > 0 ? (scrollTop / scrollHeight) * 100 : 0);
-  };
-
-  const updateDomPlugins = () => {
-    setHasComments(Boolean(document.querySelector("#comments")));
-    setHasNyxPlayer(
-      Boolean(
-        document.querySelector(
-          "#nyx-player, .nyx-player, nyx-player, [data-nyx-player], .hyacine-slot-layout-bottom astro-island, [data-hyacine-slot='layout-bottom'] astro-island, astro-island[opts*='NyxPlayer']",
-        ),
-      ),
-    );
   };
 
   const updateIsMobile = () => {
@@ -58,7 +46,7 @@ function FloatingToolbar(props: FloatingToolbarProps) {
     }
 
     updateScrollPercent();
-    updateDomPlugins();
+    setHasComments(Boolean(document.getElementById("comments")));
     updateIsMobile();
 
     let lastScrollY = window.scrollY;
@@ -91,16 +79,10 @@ function FloatingToolbar(props: FloatingToolbarProps) {
     window.addEventListener("scroll", updateVisibility, { passive: true });
     window.addEventListener("resize", updateIsMobile, { passive: true });
 
-    const observer = new MutationObserver(() => {
-      updateDomPlugins();
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
-
     onCleanup(() => {
       window.removeEventListener("scroll", updateScrollPercent);
       window.removeEventListener("scroll", updateVisibility);
       window.removeEventListener("resize", updateIsMobile);
-      observer.disconnect();
       if (idleTimer) {
         clearTimeout(idleTimer);
       }
@@ -126,7 +108,7 @@ function FloatingToolbar(props: FloatingToolbarProps) {
           </button>
         </li>
       )}
-      {hasNyxPlayer() && (
+      {props.hasNyxPlayer && (
         <>
           <li class="tool">
             <button id="nyx-show-btn" type="button" aria-label="显示或隐藏播放器">

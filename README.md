@@ -21,32 +21,23 @@ Two-column layout:
 - Elegant UI that continues the original ShokaX design language
 - Built-in light / dark theme support
 - Support for both two-column and three-column layouts
-- Interactive blog installation, configuration, and usage through HyC
-- Extensible plugin system powered by Hyacine Plugins
 - Rich Markdown / MDX enhancement features
 - Tag cloud, timeline view, and category tree support
 - Backend-free, high-performance full-text search powered by Pagefind
 - Standalone pages for friends links, article statistics, and about
 - Built-in moments / status updates support
 - Automatically generated smart table of contents (ToC)
-- AI summaries and AI article recommendations powered by HyC
 - Build-time post encryption based on AES-256-GCM and PBKDF2
 - Performance-first design and development philosophy
 - More extension capabilities — see the documentation for details
 
 ## 📦 Installation
 
-We recommend using [Node.js](https://nodejs.org/) (v22.12 or higher) with [pnpm](https://pnpm.io/) to run this project.
-
-You can clone this repository directly to get started (and maybe drop us a Star 😜), or use the [interactive installation flow provided by HyC](https://docs.astro.kaitaku.xyz/start/guides/).
+Use [Node.js](https://nodejs.org/) 24 and [pnpm](https://pnpm.io/) to match CI. Astro requires Node.js 22.23.4 or later.
 
 Quick start:
 
 ```bash
-git clone https://github.com/theme-shoka-x/astro-blog-shokax
-
-cd astro-blog-shokax
-
 pnpm install
 
 # Start the development server
@@ -84,46 +75,22 @@ astro-blog-shokax
 │   ├── toolkit/                  # Utilities
 │   ├── content.config.ts         # Content collections config
 │   ├── covers.config.ts          # Cover image presets
-│   ├── theme.config.ts           # 🌟 Theme configuration
-│   ├── theme.config.template.txt # HyC interactive config template
-├── hyacine.plugin.ts             # 🌟 Hyacine plugin configuration
-├── hyacine.yml                   # HyC configuration
-├── astro.config.mjs              # 🌟 Astro configuration
+│   └── theme.config.ts           # 🌟 Theme configuration
+└── astro.config.mjs              # 🌟 Astro configuration
 
 # Items marked with 🌟 are the key files/folders you will likely care about when using this theme
 ```
 
-## ⚙️ HyC Capabilities
+## ⚙️ Local content and theme settings
 
-ShokaX includes `@hyacine/cli` and the `@hyacine/plugin-*` ecosystem, providing the following capabilities:
+Add Markdown or MDX files to `src/posts/` for posts and `src/moments/` for moments. Set `draft` to control publication of posts. Folder categories still support `${folder}`. Builds read the local files directly.
 
-- AI recommendations and summaries
-- Interactive installation and configuration
-- Lightweight local CMS
-- Extensible blog plugins (site age, click effects, article age warning, comments, music player, visitor analytics, etc.)
+Configure the following options in `src/theme.config.ts`.
 
-```shell
-# Global installation is recommended (or use `pnpm add -D @hyacine/cli` locally and `pnpm hyc`)
-pnpm add -g @hyacine/cli
-
-hyc sync # Sync database and content collections
-
-# Create a new post
-hyc new "Title"
-
-# Publish a post
-hyc publish "title/slug/file-name"
-
-# Sort posts by category
-hyc sort category
-
-# Start the local CMS and interactive configuration
-hyc serve
-# Visit the official console at https://hyc.kaitaku.xyz/ to get started
-
-# Hyacine plugins are configured in hyacine.plugin.ts
-# Supports site uptime, mouse fireworks, article age warning, vercount, waline comments, AI content, nyx player, etc.
-```
+- `siteUptime`, `mouseFirework`, `visibilityTitle` and `articleAgeWarning` control the uptime counter, click effects, tab titles and post age warnings.
+- `analytics` configures GA4 and Umami. `vercount` controls the visit counter script. The statistics page displays local data with ECharts.
+- Set `walineComments.serverURL` to enable comments. The friends page also requires `friends.comments`. The player requires `nyxPlayer.enable` and a nonempty `urls` list.
+- `aiContent.enable` displays existing metadata from post frontmatter. Use `ai_summary` and `ai_model` for summaries and `similarPosts` entries with `slug`, `title` and `score` for recommendations. Recommendations only link to public posts. The site makes no remote generation requests.
 
 ## 🚀 Performance
 
@@ -136,7 +103,7 @@ We use [LHCI](https://github.com/GoogleChrome/lighthouse-ci) to test page perfor
 Known coupling points and version pins that should be reviewed before major upgrades:
 
 - **Custom Markdown pipeline.** `@astrojs/markdown-satteri` + `satteri` replace Astro's built-in Markdown/remark/rehype processing (see `astro.config.mjs` → `markdown.processor`). This is the largest coupling point for future Astro major upgrades — verify the processor chain first when bumping Astro.
-- **Pinned versions.** `astro` is pinned exactly (`7.2.4`); `pnpm-workspace.yaml` overrides pin `vite@8.1.3` and `rolldown@1.1.4`. These remain for Windows build reliability (rolldown releases break virtual modules on Windows); reassess the pins whenever the underlying packages are upgraded.
+- **Build versions.** Astro 7.5.2 and Vite 8.4.4 are pinned in `package.json`. Use the committed pnpm lockfile to reproduce the build on Node 24.
 - **Encrypted posts.** AES-256-GCM + PBKDF2 (600k iterations, OWASP 2023 recommendation). Ciphertext/salt/IV are shipped in the page HTML, so offline brute-force is always possible; use strong passwords. Encrypted posts are excluded from RSS and sitemap.
 
 ## 📦 Versioning
@@ -247,7 +214,7 @@ This project is licensed under AGPL v3.
 - The main styles and design philosophy of this project are inspired by [Shoka](https://github.com/amehime/hexo-theme-shoka). However, this project is an independent implementation. To pay tribute, the original MIT license of Shoka is included in the `licenses` directory as `LICENSE-shoka`.
 - This project is an independently developed rewrite of [Hexo ShokaX](https://github.com/theme-shoka-x/hexo-theme-shokaX). It does not directly reuse its code or assets. It is maintained directly by the ShokaX project team, which is also why the project uses the ShokaX name.
 - The default avatar image in this project is artwork by [QuAn\_](https://www.pixiv.net/users/6657532). It is included for demonstration purposes only and remains the property of the original author. Please replace it with an asset you are authorized to use before deploying to production.
-- This project uses [Maple Mono](https://font.subf.dev/zh-cn/) and [LXGW WenKai](https://github.com/lxgw/LxgwWenKai) as the default fonts. Both are distributed under the OFL 1.1 license, with license texts available at `licenses/LICENSE-maple-mono.txt` and `licenses/OFL.txt` respectively.
+- [LXGW WenKai](https://github.com/lxgw/LxgwWenKai) is distributed under OFL 1.1 (see `licenses/OFL.txt`). Code uses Maple Mono when installed locally, with a monospace fallback.
   During the build process, fonts may be subsetted, converted, and compressed in compliance with OFL 1.1.
 - The default cover images in this project come from [Unsplash](https://unsplash.com/) and are used and distributed under the [Unsplash License](https://unsplash.com/license).
 - The project's own `LICENSE` in the repository root applies only to the code assets in this project. For any non-code assets not covered above or not explicitly identified, the root license does not apply and rights should be considered reserved by the original author.

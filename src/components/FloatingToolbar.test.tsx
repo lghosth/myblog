@@ -20,17 +20,8 @@ describe("FloatingToolbar", () => {
     expect(nyxPlayBtn).toBeNull();
   });
 
-  it("renders player buttons when hyacine slot nyx player island is present", () => {
-    const slotDiv = document.createElement("div");
-    slotDiv.className = "hyacine-slot hyacine-slot-layout-bottom";
-    slotDiv.setAttribute("data-hyacine-slot", "layout-bottom");
-
-    const island = document.createElement("astro-island");
-    island.setAttribute("opts", '{"name":"NyxPlayerWrapper","value":true}');
-    slotDiv.appendChild(island);
-    document.body.appendChild(slotDiv);
-
-    const { container } = render(() => <FloatingToolbar />);
+  it("开启播放器时直接渲染两个控制按钮", () => {
+    const { container } = render(() => <FloatingToolbar hasNyxPlayer />);
 
     const nyxShowBtn = container.querySelector("#nyx-show-btn");
     const nyxPlayBtn = container.querySelector("#nyx-play-btn");

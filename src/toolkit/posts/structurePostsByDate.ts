@@ -1,3 +1,4 @@
+import { contentDateParts } from "./contentDate";
 import type { Post } from "./types";
 
 type PostWithDay = Post;
@@ -30,9 +31,7 @@ export function structurePostsByDate(posts: Post[], config: ArchiveConfig = {}):
 
   posts.forEach((post) => {
     const date = post.data.date;
-    const year = date.getFullYear();
-    const month = date.getMonth() + 1;
-    const day = date.getDate();
+    const { year, month, day } = contentDateParts(date);
 
     if (!grouped[year]) {
       grouped[year] = {

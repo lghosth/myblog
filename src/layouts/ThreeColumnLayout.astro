@@ -1,7 +1,6 @@
 ---
 import "@/styles/layout-common.css";
 import "@/styles/layout-three-column.css";
-import type { CollectionEntry } from "astro:content";
 import type { NavItemType } from "@/components/navbar/NavTypes";
 import type { WidgetPost } from "@/toolkit/posts/createWidgetPosts";
 import type {
@@ -10,7 +9,7 @@ import type {
   QuickNavigation,
   SidebarConfig,
 } from "@/components/sidebar/SidebarTypes";
-import { RightSidebar } from "@/components/sidebar/RightSidebar";
+import { RightSidebar, type RightSidebarProps } from "@/components/sidebar/RightSidebar";
 import LayoutMainColumn from "./shared/LayoutMainColumn.astro";
 import LayoutPrimarySidebar from "./shared/LayoutPrimarySidebar.astro";
 import AnnouncementContent from "@/content/announcement.md";
@@ -26,31 +25,10 @@ interface Props {
   widgetPosts: WidgetPost[];
   widgetsConfig?: WidgetsConfig;
   sidebarConfig?: SidebarConfig;
-  rightSidebarConfig?: {
-    order?: Array<
-      | "announcement"
-      | "search"
-      | "calendar"
-      | "recentMoments"
-      | "randomPosts"
-      | "tagCloud"
-    >;
-    search?: boolean;
-    calendar?: boolean;
-    recentMoments?: boolean;
-    randomPosts?: boolean;
-    tagCloud?: boolean;
-    announcement?: boolean;
-  };
-  rightSidebarPosts?: CollectionEntry<"posts">[];
-  rightSidebarMoments?: CollectionEntry<"moments">[];
-  rightSidebarTagCloud?: Array<{
-    name: string;
-    count: number;
-    fontSize: number;
-    color: string;
-    href: string;
-  }>;
+  rightSidebarConfig?: RightSidebarProps["config"];
+  rightSidebarPosts?: RightSidebarProps["posts"];
+  rightSidebarMoment?: RightSidebarProps["moment"];
+  rightSidebarTagCloud?: RightSidebarProps["tagCloudItems"];
   navLinks?: NavItemType[];
   toc?: TocItem[];
   relatedPosts?: RelatedPost[];
@@ -69,7 +47,7 @@ const {
   sidebarConfig,
   rightSidebarConfig = {},
   rightSidebarPosts = [],
-  rightSidebarMoments = [],
+  rightSidebarMoment,
   rightSidebarTagCloud = [],
   navLinks = [],
   toc = [],
@@ -96,7 +74,7 @@ const {
   <RightSidebar
     config={rightSidebarConfig}
     posts={rightSidebarPosts}
-    moments={rightSidebarMoments}
+    moment={rightSidebarMoment}
     tagCloudItems={rightSidebarTagCloud}
     client:visible
   >

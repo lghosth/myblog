@@ -4,6 +4,9 @@ a:after {
 }
 
 body {
+  --blog-font: "LXGW WenKai", serif;
+  --pf-font: var(--blog-font);
+  font-family: var(--blog-font);
   background: linear-gradient(to top, var(--body-bg-shadow) 0, var(--grey-1) 20%) no-repeat bottom;
   color: var(--text-color);
   -webkit-font-smoothing: antialiased;

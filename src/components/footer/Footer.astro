@@ -1,8 +1,8 @@
 ---
-import { getCollection } from "astro:content";
+import { calculateReadingMinutes } from "@/toolkit/posts/calculateStats";
 import { currentLocale, getT } from "@/i18n";
 import { sanitizeThemeColor, type ThemeColorValue } from "@/toolkit/themeColor";
-import HyacineOutlet from "@hyacine/plugin-astro/components/HyacineOutlet.astro";
+import themeConfig from "@/theme.config";
 import "./footer.css";
 
 interface Props {
@@ -23,41 +23,19 @@ interface Props {
       recordcode?: string;
     };
   };
+  totalWords: number;
   siteName?: string;
   author?: string;
 }
 
-const { config = {}, siteName = "ShokaX", author = "Author" } = Astro.props;
+const { totalWords, config = {}, siteName = "ShokaX", author = "Author" } = Astro.props;
 const t = getT(currentLocale);
 
-// Get all posts for statistics
-const allPosts = await getCollection("posts");
-const posts = allPosts.filter((post) => !post.data.draft);
-
-// Calculate statistics
-const wordCounts = posts.map((post) => {
-  const content = post.body || "";
-  // Simple word count: Chinese characters + English words
-  const chineseCount = (content.match(/[\u4E00-\u9FFF]/g) || []).length;
-  const englishText = content.replaceAll(/[\u4E00-\u9FFF]/g, "");
-  const englishCount = englishText
-    .trim()
-    .split(/\s+/)
-    .filter((word) => word.length > 0).length;
-  return chineseCount + englishCount;
-});
-const totalWords = wordCounts.reduce((a, b) => a + b, 0);
-
-// Calculate reading time (using 300 WPM as baseline for mixed content)
-const avgWordsPerMinute = 300;
-const readingMinutes = Math.ceil(totalWords / avgWordsPerMinute);
-const readingTimeStr =
-  readingMinutes === 1
-    ? `1 ${t("post.minutes")}`
-    : `${readingMinutes} ${t("post.minutes")}`;
+const readingMinutes = calculateReadingMinutes(totalWords);
+const readingTimeStr = `${readingMinutes} ${t("post.minutes")}`;
 
 // Get current year for copyright
-const currentYear = new Date().getFullYear();
+const currentYear = new Date().getUTCFullYear();
 const since = config.since || currentYear;
 
 const iconName = config.icon?.name || "sakura rotate";
@@ -170,8 +148,10 @@ const iconColor = sanitizeThemeColor(
         )
       }
 
-      <!-- Hyacine Plugin Outlet: Footer Status -->
-      <HyacineOutlet name="footer-status" />
+      {themeConfig.siteUptime?.siteCreatedAt && (
+        <span id="site-uptime" data-created={themeConfig.siteUptime.siteCreatedAt}
+          data-prefix={themeConfig.siteUptime.prefixText ?? "本站已运行"}></span>
+      )}
     </div>
   </div>
 </footer>

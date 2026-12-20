@@ -2,9 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
 import solid from "@astrojs/solid-js";
-import svelte from "@astrojs/svelte";
 import { defineConfig } from "astro/config";
-import { hyacinePlugin } from "@hyacine/plugin-astro";
 import { satteri } from "@astrojs/markdown-satteri";
 import sitemap from "@astrojs/sitemap";
 import esToolkitPlugin from "vite-plugin-es-toolkit";
@@ -60,6 +58,7 @@ import Font from "vite-plugin-font";
 
 import { installProcessWarningFilter } from "./src/toolkit/suppressWatcherWarning";
 import themeConfig from "./src/theme.config.ts";
+import { resolveLocale } from "./src/toolkit/i18n/resolveLocale.ts";
 
 // ── sitemap 排除加密文章 ────────────────────────────────────────────────
 // 加密文章内容构建后为密文，不应被搜索引擎收录（页面自身也带 noindex）。
@@ -122,9 +121,7 @@ export default defineConfig({
     UnoCSS({
       injectReset: true,
     }),
-    // P3 完成：全部组件已迁移至 SolidJS；仅保留 PostShare 等本地自定义组件使用 Svelte
     solid(),
-    svelte(),
     sitemap({
       filter: (url) => {
         // 排除加密文章（`/posts/<slug>/` 形式）
@@ -132,8 +129,6 @@ export default defineConfig({
         return !(path.startsWith("posts/") && encryptedSlugs.has(path.slice("posts/".length)));
       },
     }),
-    // 启用 Hyacine 现代化插件系统与双模插槽分发
-    hyacinePlugin(),
     mdx(),
     // NOTE: @playform/inline 已移除（2.0 CSS 管线调查定论）：
     // 1) 每页整包内联约 72.5KB uno/全局 CSS（64 页 ≈ 4.6MB 冗余进 HTML），
@@ -171,8 +166,30 @@ export default defineConfig({
       },
     },
     plugins: [
+      {
+        name: "katex-woff2",
+        enforce: "pre",
+        // 站点支持的浏览器均支持 WOFF2。只在存在 WOFF2 时省去同一字体的旧格式副本。
+        transform(code, id) {
+          if (!/[/\\]katex[/\\]dist[/\\]katex-swap\.min\.css(?:\?|$)/.test(id)) return null;
+          return code.replace(
+            /(src:url\([^)]+\.woff2\) format\("woff2"\)),url\([^)]+\.woff\) format\("woff"\),url\([^)]+\.ttf\) format\("truetype"\)/g,
+            "$1",
+          );
+        },
+      },
       Font.vite({
-        scanFiles: ["src/**/*.{tsx,ts,js,jsx,md,mdx,json,astro}"],
+        // 只收集正文、当前语言和界面文案，避免为测试、类型声明及其他语言下载字形。
+        scanFiles: [
+          "src/**/*.{astro,tsx,jsx,md,mdx}",
+          "src/components/**/*.ts",
+          "src/theme.config.ts",
+          `src/i18n/locales/${resolveLocale(themeConfig.locale)}.json`,
+        ],
+        ignore: ["**/*.test.*", "**/*.d.ts"],
+        // 默认按较小的分片拆分，导致中文首页并发请求大量字体文件。
+        subsetChunkSize: 640,
+        chunkSize: 256 * 1024,
         css: {
           fontDisplay: "optional",
         },

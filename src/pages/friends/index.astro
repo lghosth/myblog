@@ -3,7 +3,7 @@ import { Code } from "astro:components";
 import Layout from "../../layouts/Layout.astro";
 import FriendLinks from "@/components/friends/FriendLinks.astro";
 import FriendRules from "@/content/friends-rules.md";
-import HyacineOutlet from "@hyacine/plugin-astro/components/HyacineOutlet.astro";
+import WalineComments from "@/components/post/WalineComments.astro";
 import themeConfig from "@/theme.config";
 import astroConfig from "../../../astro.config.mjs";
 
@@ -59,7 +59,7 @@ const friendsJson = JSON.stringify(friendsSnippet, null, 2);
         <section class="friend-section friend-comments" id="comments">
           <h3>评论区</h3>
           <div class="comment">
-            <HyacineOutlet name="comment" />
+            <WalineComments />
           </div>
         </section>
       )

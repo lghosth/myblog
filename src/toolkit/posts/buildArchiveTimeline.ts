@@ -1,3 +1,5 @@
+import { contentDateParts } from "./contentDate";
+
 interface ArchivePostLike {
   data: {
     date: Date;
@@ -12,10 +14,6 @@ export interface ArchiveTimelineItem<TPost extends ArchivePostLike> {
   monthPostCount: number;
 }
 
-function getMonthKey(date: Date): string {
-  return `${date.getFullYear()}-${date.getMonth() + 1}`;
-}
-
 export function buildArchiveTimeline<TPost extends ArchivePostLike>(
   posts: TPost[],
 ): ArchiveTimelineItem<TPost>[] {
@@ -24,7 +22,8 @@ export function buildArchiveTimeline<TPost extends ArchivePostLike>(
   }
 
   const monthCounts = posts.reduce((acc, post) => {
-    const key = getMonthKey(post.data.date);
+    const { year, month } = contentDateParts(post.data.date);
+    const key = `${year}-${month}`;
     acc.set(key, (acc.get(key) || 0) + 1);
     return acc;
   }, new Map<string, number>());
@@ -33,9 +32,8 @@ export function buildArchiveTimeline<TPost extends ArchivePostLike>(
 
   return posts.map((post) => {
     const date = post.data.date;
-    const year = date.getFullYear();
-    const month = date.getMonth() + 1;
-    const monthKey = getMonthKey(date);
+    const { year, month } = contentDateParts(date);
+    const monthKey = `${year}-${month}`;
     const showMonthSection = monthKey !== previousMonthKey;
 
     previousMonthKey = monthKey;

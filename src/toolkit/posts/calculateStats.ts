@@ -54,6 +54,12 @@ export function calculateReadingMinutes(
   return Math.ceil(wordCount / wordsPerMinute);
 }
 
+/** 首页与文章详情统一按同一份正文和阅读速度计算。 */
+export function articleStats(body: string, wordsPerMinute = DEFAULT_WORDS_PER_MINUTE) {
+  const wordCount = countWords(body);
+  return { wordCount, readTime: calculateReadingMinutes(wordCount, wordsPerMinute) };
+}
+
 /**
  * Format reading time based on word count.
  */

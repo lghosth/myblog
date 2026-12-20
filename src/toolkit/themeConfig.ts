@@ -333,7 +333,7 @@ interface FriendsConfig {
    * 是否在友链页面开启评论区。
    * - true：在友链列表下方挂载 Waline 评论组件
    * - false（默认）：不显示评论区
-   * - 需要同时配置全局 comments.enable 与 comments.waline.serverURL 才会真正渲染
+   * - 需要配置 walineComments.serverURL 才会真正渲染
    */
   comments?: boolean;
   /** 友链配置示例使用的头像（可选） */
@@ -404,7 +404,38 @@ interface PostShareConfig {
   qrCode?: boolean;
 }
 
+export interface PlayerConfig {
+  enable?: boolean;
+  urls?: { name: string; url: string }[];
+  preset?: "nyx" | "shokax";
+  darkModeTarget?: string;
+  metingBaseURL?: string;
+  metingUrlSource?: "outer" | "proxy";
+}
+
 export interface ShokaXThemeConfig {
+  siteUptime?: { siteCreatedAt?: string; prefixText?: string };
+  mouseFirework?: { colors?: string[]; count?: number; radius?: number };
+  visibilityTitle?: {
+    enable?: boolean;
+    leaveTitle?: string;
+    returnTitle?: string;
+    restoreDelay?: number;
+  };
+  articleAgeWarning?: { maxAgeDays?: number; message?: string };
+  vercount?: boolean;
+  analytics?: {
+    googleAnalytics?: { measurementId?: string };
+    umami?: { websiteId?: string; scriptUrl?: string };
+  };
+  walineComments?: { serverURL?: string; lang?: string; dark?: boolean | string; path?: string };
+  aiContent?: {
+    enable?: boolean;
+    aiSummary?: { enable?: boolean; title?: string; showModel?: boolean };
+    aiRecommend?: { enable?: boolean; title?: string; limit?: number; minSimilarity?: number };
+  };
+  nyxPlayer?: PlayerConfig;
+
   /**
    * 网站名称。
    * - 用于 SEO、文章页标题等位置

@@ -1,20 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { render } from "@solidjs/testing-library";
 import { RightSidebar, type RightSidebarProps } from "./RightSidebar";
-
-function post(id: string, title: string, body = "") {
-  return { id, body, data: { title, description: `${title}-desc` } };
-}
-
-function moment(id: string, date: Date, body = "") {
-  return { id, body, data: { date } };
-}
 
 function renderSidebar(overrides: Partial<RightSidebarProps> = {}) {
   const props: RightSidebarProps = {
     config: { calendar: true },
     posts: [],
-    moments: [],
     tagCloudItems: [],
     ...overrides,
   };
@@ -37,20 +28,30 @@ describe("RightSidebar 渲染", () => {
     expect(view.container.querySelectorAll(".extra-card").length).toBe(1);
   });
 
-  it("随机文章卡：posts 采样一张", () => {
-    const view = renderSidebar({
-      config: { calendar: false, randomPosts: true },
-      posts: [post("a", "标题A"), post("b", "标题B")],
-    });
-    const links = view.container.querySelectorAll(".extra-list__link");
-    expect(links.length).toBe(1);
-    expect(links[0]?.getAttribute("href")).toMatch(/^\/posts\//);
+  it("随机文章卡挂载后更新链接、标题和摘要", () => {
+    const random = vi.spyOn(Math, "random").mockReturnValue(0.99);
+    try {
+      const view = renderSidebar({
+        config: { calendar: false, randomPosts: true },
+        posts: [
+          { href: "/posts/a/", title: "标题A", description: "摘要A" },
+          { href: "/posts/b/", title: "标题B", description: "摘要B" },
+        ],
+      });
+      const links = view.container.querySelectorAll(".extra-list__link");
+      expect(links.length).toBe(1);
+      expect(links[0]?.getAttribute("href")).toBe("/posts/b/");
+      expect(links[0]?.querySelector(".extra-list__title")?.textContent).toBe("标题B");
+      expect(links[0]?.querySelector(".extra-list__desc")?.textContent).toBe("摘要B");
+    } finally {
+      random.mockRestore();
+    }
   });
 
-  it("最新说说卡：展示首条并清理 HTML 标签", () => {
+  it("最新说说卡：展示预处理的最新动态", () => {
     const view = renderSidebar({
       config: { calendar: false, recentMoments: true },
-      moments: [moment("m1", new Date(2026, 7, 1), "<p>第一条<b>加粗</b></p>")],
+      moment: { date: new Date(2026, 7, 1), excerpt: "第一条加粗" },
     });
     const title = view.container.querySelector(".extra-list__title");
     expect(title?.textContent).toContain("第一条加粗");

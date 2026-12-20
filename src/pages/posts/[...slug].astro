@@ -3,9 +3,14 @@ import Layout from "@/layouts/Layout.astro";
 import Breadcrumb from "@/components/post/Breadcrumb.astro";
 import PostHeader from "@/components/post/PostHeader.astro";
 import PostFooter from "@/components/post/PostFooter.astro";
-import HyacineOutlet from "@hyacine/plugin-astro/components/HyacineOutlet.astro";
+import WalineComments from "@/components/post/WalineComments.astro";
+import ArticleAgeWarning from "@/components/post/ArticleAgeWarning.astro";
+import AiSummaryCard from "@/components/post/AiSummaryCard.astro";
+import AiSimilarPosts from "@/components/post/AiSimilarPosts.astro";
+import { articleStats } from "@/toolkit/posts/calculateStats";
+import { postRecommendations } from "@/toolkit/posts/postRecommendations";
 import PostNav from "@/components/post/PostNav.astro";
-import PostShare from "@/components/post/PostShare.svelte";
+import PostShare from "@/components/post/PostShare";
 import { currentLocale } from "@/i18n";
 import { getCollection, render } from "astro:content";
 import themeConfig from "@/theme.config";
@@ -24,7 +29,7 @@ import { wrapExternalLinks } from "@/toolkit/wrapExternalLinks";
 
 import "@/styles/post.css";
 
-import "katex/dist/katex-swap.min.css";
+import katexStyles from "katex/dist/katex-swap.min.css?url";
 import { avatar } from "@/components/Images.astro";
 
 import "@/styles/spoiler.css";
@@ -37,6 +42,10 @@ export async function getStaticPaths() {
   const sortedPosts = posts
     .filter((post) => !post.data.draft)
     .toSorted((a, b) => b.data.date.getTime() - a.data.date.getTime());
+
+  const ai = themeConfig.aiContent;
+  const recommend = ai?.aiRecommend;
+  const publicSlugs = new Set(sortedPosts.filter(p => !p.data.encrypted).map(p => p.id));
 
   const container = await createPostContentContainer();
 
@@ -116,10 +125,7 @@ export async function getStaticPaths() {
                 title: prevPost.data.title,
                 slug: prevPost.id,
                 category: prevPost.data.categories?.[0],
-                cover:
-                  typeof prevPost.data.cover === "string"
-                    ? prevPost.data.cover
-                    : prevPost.data.cover?.src,
+                cover: prevPost.data.cover,
               }
             : undefined,
           nextPost: nextPost
@@ -127,12 +133,12 @@ export async function getStaticPaths() {
                 title: nextPost.data.title,
                 slug: nextPost.id,
                 category: nextPost.data.categories?.[0],
-                cover:
-                  typeof nextPost.data.cover === "string"
-                    ? nextPost.data.cover
-                    : nextPost.data.cover?.src,
+                cover: nextPost.data.cover,
               }
             : undefined,
+          recommendations: ai?.enable && recommend?.enable !== false
+            ? postRecommendations(post,publicSlugs,recommend?.limit,recommend?.minSimilarity)
+            : [],
           relatedPosts,
           isEncrypted,
           renderedContentHtml,
@@ -151,14 +157,15 @@ interface Props {
     title: string;
     slug: string;
     category?: string;
-    cover?: string;
+    cover?: import("astro").ImageMetadata | string;
   };
   nextPost?: {
     title: string;
     slug: string;
     category?: string;
-    cover?: string;
+    cover?: import("astro").ImageMetadata | string;
   };
+  recommendations: ReturnType<typeof postRecommendations>;
   relatedPosts: {
     slug: string;
     title: string;
@@ -177,6 +184,7 @@ const {
   prevPost,
   nextPost,
   relatedPosts,
+  recommendations,
   isEncrypted,
   renderedContentHtml,
   encryptedContent,
@@ -201,14 +209,7 @@ const navigation: QuickNavigation = {
   nextTitle: nextPost?.title,
 };
 
-// Calculate word count from content
-const plainText = (post.body || "")
-  .replaceAll(/[#*`_[\]()]/g, "")
-  .replaceAll(/\s+/g, " ");
-const wordCount = plainText.length;
-
-// Calculate read time (assume 300 words per minute)
-const readTime = Math.ceil(wordCount / 300);
+const { wordCount, readTime } = articleStats(post.body ?? "");
 
 // Get site info from config
 const siteConfig = themeConfig.sidebar || {};
@@ -222,6 +223,8 @@ const postPath = toPostHref(post.id);
 const permalink = import.meta.env.SITE
   ? new URL(postPath, import.meta.env.SITE).toString()
   : postPath;
+const ai = themeConfig.aiContent;
+const summary = post.data.ai?.summary;
 const postShareConfig = themeConfig.postShare || {};
 
 // Build postMeta for Brand component
@@ -242,6 +245,9 @@ const postMeta = {
   pageCover={post.data.cover}
 >
   <Fragment slot="head">
+    {(isEncrypted || renderedContentHtml?.includes('class="katex')) && (
+      <link rel="stylesheet" href={katexStyles} />
+    )}
     <meta
       name="description"
       content={post.data.description ||
@@ -292,17 +298,18 @@ const postMeta = {
           date={post.data.date}
           updated={post.data.updated}
           wordCount={wordCount}
+          readingTime={readTime}
         />
 
-        {/* Hyacine Plugin Outlet: Post Header */}
-        <HyacineOutlet name="post-header" context={post} />
-
-        {/* Hyacine Plugin Outlet: AI 摘要（encrypted 时插件内部自动短路） */}
-        <HyacineOutlet
-          name="post-summary"
-          context={post}
-          extraProps={{ postId: post.id, postBody: post.body }}
-        />
+        <ArticleAgeWarning date={post.data.date} />
+        {ai?.enable && ai.aiSummary?.enable !== false && !post.data.encrypted && (
+          <AiSummaryCard
+            title={ai.aiSummary?.title}
+            showModel={ai.aiSummary?.showModel}
+            summary={summary?.summary?.trim() || post.data.ai_summary?.trim() || post.data.summary}
+            model={summary?.model ?? post.data.ai_model}
+          />
+        )}
 
         <div class="body md" itemprop="articleBody">
           {
@@ -356,12 +363,9 @@ const postMeta = {
           )
         }
 
-        {/* Hyacine Plugin Outlet: Post Footer */}
-        <HyacineOutlet
-          name="post-footer"
-          context={post}
-          extraProps={{ postId: post.id }}
-        />
+        {recommendations.length > 0 && (
+          <AiSimilarPosts posts={recommendations} title={ai?.aiRecommend?.title} />
+        )}
       </article>
     </div>
 
@@ -374,8 +378,7 @@ const postMeta = {
     {
       !isEncrypted && (
         <div id="comments" class="comment">
-          {/* Hyacine Plugin Outlet: Waline 评论 */}
-          <HyacineOutlet name="comment" />
+          <WalineComments />
         </div>
       )
     }

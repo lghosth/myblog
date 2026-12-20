@@ -4,6 +4,7 @@ import Brand from "@/components/Brand.astro";
 import HeaderCover from "@/components/HeaderCover.astro";
 import Waves from "@/components/Waves.astro";
 import { getCollection } from "astro:content";
+import { shuffle } from "es-toolkit/array";
 import type {
   TocItem,
   RelatedPost,
@@ -14,6 +15,7 @@ import "@vtbag/element-crossing?url";
 
 import themeConfig from "@/theme.config.ts";
 
+import "@/assets/fonts/LXGWWenKai-Regular.ttf?subsets";
 import "@/styles/palette.css";
 import "@/styles/style.css";
 import "@/styles/navbar.css";
@@ -23,7 +25,6 @@ import "@/styles/category-card.css";
 import "@/styles/floating-toolbar.css";
 import "@/styles/about-dialog.css";
 import "@/styles/search-page.css";
-import "@/styles/articles-charts.css";
 import "@/styles/image-zoom.css";
 import "@/styles/header-cover.css";
 import "@/styles/code-block-light.css";
@@ -36,6 +37,8 @@ import TwoColumnLayout from "@/layouts/TwoColumnLayout.astro";
 import ThreeColumnLayout from "@/layouts/ThreeColumnLayout.astro";
 import { generateTagCloud } from "@/toolkit/posts/generateTagCloud";
 import { buildCanonicalTags } from "@/toolkit/posts/tags";
+import { createSidebarPosts, latestSidebarMoment } from "@/toolkit/posts/sidebar";
+import { calculateTotalWords } from "@/toolkit/posts/calculateStats";
 import { createWidgetPosts } from "@/toolkit/posts/createWidgetPosts";
 import { toTagHref } from "@/toolkit/posts/url";
 import { resolveHeaderCovers } from "@/toolkit/headerCover";
@@ -106,61 +109,57 @@ const headerCovers = advancedCarousel
 const resolvedHeaderCover = pageCover ?? fixedCover;
 
 // Get all posts for widgets
-const allPosts = await getCollection("posts");
-const posts = allPosts.filter((post) => !post.data.draft);
-const moments = shouldComputeRightSidebarRecentMoments
-  ? (await getCollection("moments")).toSorted(
-      (a, b) =>
-        new Date(b.data.date).getTime() - new Date(a.data.date).getTime(),
-    )
-  : [];
+const posts = await getCollection("posts", ({ data }) => !data.draft);
+const canonicalTags = buildCanonicalTags(posts);
+const totalWords = footerConfig.count ? calculateTotalWords(posts) : 0;
+const latestMoment = shouldComputeRightSidebarRecentMoments
+  ? latestSidebarMoment(await getCollection("moments"))
+  : undefined;
 const rightSidebarPosts = shouldComputeRightSidebarRandomPosts
-  ? posts.filter((post) => !post.data.encrypted)
+  ? shuffle(createSidebarPosts(posts))
   : [];
 const rightSidebarTagCloud = shouldComputeRightSidebarTagCloud
-  ? (() => {
-      // 使用 canonicalTags 统一标签 slug 与显示名（与 /tags/ 页面路由规则一致）
-      const canonicalTags = buildCanonicalTags(posts);
-
-      return generateTagCloud(
-        canonicalTags.map((tag) => ({
-          name: tag.displayName,
-          count: tag.count,
-        })),
-        {
-          minFontSize: 12,
-          maxFontSize: 20,
-          startColor: tagCloudConfig.startColor,
-          endColor: tagCloudConfig.endColor,
-          limit: 16,
-        },
-      ).map((tag) => ({
-        name: tag.name,
-        count: tag.count,
-        fontSize: tag.fontSize,
-        color: tag.color,
-        href: toTagHref(tag.name),
-      }));
-    })()
+  ? generateTagCloud(
+    canonicalTags.map((tag) => ({
+      name: tag.displayName,
+      count: tag.count,
+    })),
+    {
+      minFontSize: 12,
+      maxFontSize: 20,
+      startColor: tagCloudConfig.startColor,
+      endColor: tagCloudConfig.endColor,
+      limit: 16,
+    },
+  ).map((tag) => ({
+    name: tag.name,
+    count: tag.count,
+    fontSize: tag.fontSize,
+    color: tag.color,
+    href: toTagHref(tag.name),
+  }))
   : [];
 
 const siteState = {
-  categories: allPosts.reduce((acc, post) => {
+  categories: posts.reduce((acc, post) => {
     post.data.categories?.forEach((category) => acc.add(category));
     return acc;
   }, new Set()).size,
   posts: posts.length,
   // 标签数与 /tags/ 页面一致：按 slug 去重后的 canonical tags 数量
-  tags: buildCanonicalTags(allPosts).length,
+  tags: canonicalTags.length,
 };
 
-const widgetPosts = createWidgetPosts(posts);
+const widgetPosts = widgetsConfig.randomPosts !== false ? createWidgetPosts(posts) : [];
 
 // Import custom elements definitions
 import CodeBlock from "@/components/CodeBlock";
 import ImageZoom from "@/components/ImageZoom";
 import SearchPage from "@/components/search/SearchPage";
-import HyacineOutlet from "@hyacine/plugin-astro/components/HyacineOutlet.astro";
+import Analytics from "@/components/Analytics.astro";
+import MusicPlayer from "@/components/MusicPlayer";
+const player = themeConfig.nyxPlayer;
+const showPlayer = Boolean(player?.enable && player.urls?.length);
 ---
 
 <!doctype html>
@@ -169,10 +168,13 @@ import HyacineOutlet from "@hyacine/plugin-astro/components/HyacineOutlet.astro"
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate" type="application/rss+xml" title="RSS" href="/rss.xml" />
+    <link rel="alternate" type="application/atom+xml" title="Atom" href="/atom.xml" />
     <meta name="generator" content={Astro.generator} />
 
+    <Analytics />
     <script>
-      import "virtual:hyacine/runtime";
+      import "@/toolkit/ui/pageEffects";
     </script>
 
     <slot name="head" />
@@ -215,7 +217,7 @@ import HyacineOutlet from "@hyacine/plugin-astro/components/HyacineOutlet.astro"
           sidebarConfig={sidebarConfig}
           rightSidebarConfig={rightSidebarConfig}
           rightSidebarPosts={rightSidebarPosts}
-          rightSidebarMoments={moments}
+          rightSidebarMoment={latestMoment}
           rightSidebarTagCloud={rightSidebarTagCloud}
           navLinks={navLinks}
           toc={toc}
@@ -227,29 +229,17 @@ import HyacineOutlet from "@hyacine/plugin-astro/components/HyacineOutlet.astro"
           <slot />
         </ActiveLayout>
       </main>
-      <Footer config={footerConfig} {siteName} author={sidebarConfig.author || ""} />
+      <Footer {totalWords} config={footerConfig} {siteName} author={sidebarConfig.author || ""} />
     </div>
     <script>
       import "@/toolkit/initMdxComponents";
-    </script>
-    <script>
-      import { css } from "@/assets/fonts/LXGWWenKai-Regular.ttf?subsets";
-
-      document.addEventListener("pagereveal", () => {
-        document.body.style.fontFamily = css.family as string;
-        document.documentElement.style.setProperty("--pf-font", css.family as string);
-      });
-      document.addEventListener("DOMContentLoaded", () => {
-        document.body.style.fontFamily = css.family as string;
-        document.documentElement.style.setProperty("--pf-font", css.family as string);
-      });
     </script>
     <div class="hidden">
       <CodeBlock client:idle />
       <ImageZoom client:idle />
     </div>
-    <FloatingToolbar client:idle hasNyxPlayer={true} />
-    <HyacineOutlet name="layout-bottom" />
+    <FloatingToolbar client:idle hasNyxPlayer={showPlayer} />
+    {showPlayer && player && <MusicPlayer client:idle {...player} />}
   </body>
 </html>
 

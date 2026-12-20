@@ -83,3 +83,18 @@ test("@regression 三栏右侧栏搜索入口可打开面板且滚动容器可�
   await page.locator("[data-open-global-search]").click();
   await expect(page.getByRole("dialog", { name: "Search" })).toBeVisible();
 });
+
+test("@regression 右侧栏只接收卡片所需数据，关闭的页脚组件不挂载", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.goto(ROUTES.home);
+  const sidebar = page
+    .locator("astro-island")
+    .filter({ has: page.locator("[data-extra-sidebar]") });
+  const data = await sidebar.getAttribute("props");
+  expect(data).toContain('"description"');
+  expect(data).toContain('"excerpt"');
+  expect(data).not.toMatch(/"(body|filePath|assetImports|imageImports|digest|password)"\s*:/);
+  await expect(sidebar.locator('a.extra-list__link[href^="/posts/"]')).toHaveCount(1);
+  await expect(sidebar.locator('a.extra-list__link[href="/moments/"]')).toHaveCount(1);
+  await expect(page.locator(".layout-main-widgets astro-island")).toHaveCount(0);
+});

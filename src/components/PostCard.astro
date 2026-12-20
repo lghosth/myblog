@@ -1,7 +1,8 @@
 ---
+import { formatContentDate } from "@/toolkit/posts/contentDate";
 import { Image } from "astro:assets";
 import type { CollectionEntry } from "astro:content";
-import { getT } from "@/i18n";
+import { currentLocale, getT } from "@/i18n";
 
 interface Props {
   post: CollectionEntry<"posts">;
@@ -45,7 +46,7 @@ const lastCategory = post.data.categories?.at(-1);
     <div class="meta-top">
       <span class="date">
         <i class="i-ri-calendar-line"></i>
-        {post.data.date.toLocaleDateString()}
+        {formatContentDate(post.data.date, currentLocale)}
       </span>
     </div>
 

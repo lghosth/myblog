@@ -1,4 +1,5 @@
 ---
+import { contentMonthDay } from "@/toolkit/posts/contentDate";
 import Layout from "../../../../layouts/Layout.astro";
 import { getCollection } from "astro:content";
 import { structurePostsByDate } from "@/toolkit/posts/structurePostsByDate";
@@ -52,12 +53,6 @@ const { year, month, posts } = Astro.props as {
   posts: CollectionEntry<"posts">[];
 };
 
-// Helper to format date
-function formatDate(date: Date): string {
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${m}-${day}`;
-}
 ---
 
 <Layout pageTitle={`${year} 年 ${month} 月归档`}>
@@ -86,7 +81,7 @@ function formatDate(date: Date): string {
             >
               <div class="meta">
                 <time itemprop="dateCreated" datetime={postDate.toISOString()}>
-                  {formatDate(postDate)}
+                  {contentMonthDay(postDate)}
                 </time>
               </div>
 

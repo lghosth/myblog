@@ -3,7 +3,8 @@ import { getCollection } from "astro:content";
 import Layout from "@/layouts/Layout.astro";
 import { t } from "@/i18n";
 import { buildSiteStatistics } from "@/toolkit/posts/buildSiteStatistics";
-import HyacineOutlet from "@hyacine/plugin-astro/components/HyacineOutlet.astro";
+import ArticleStatisticsCharts from "@/components/statistics/ArticleStatisticsCharts";
+import "@/styles/articles-charts.css";
 import "@/styles/collapse.css";
 
 const allPosts = await getCollection("posts");
@@ -59,16 +60,11 @@ const latestMonth =
       }
     </p>
 
-    <HyacineOutlet
-      name="article-statistics"
+    <ArticleStatisticsCharts
+      client:load
       monthlyPostCounts={statistics.monthlyPostCounts}
       categoryCounts={statistics.categoryCounts}
       tagCounts={statistics.tagCounts}
-      extraProps={{
-        monthlyPostCounts: statistics.monthlyPostCounts,
-        categoryCounts: statistics.categoryCounts,
-        tagCounts: statistics.tagCounts,
-      }}
     />
   </div>
 </Layout>

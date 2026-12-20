@@ -1,3 +1,4 @@
+import { contentDateParts } from "./contentDate";
 import type { Post } from "@/toolkit/posts/types";
 import { buildCanonicalTags } from "./tags";
 
@@ -49,8 +50,7 @@ export function buildSiteStatistics(
 
   publishedPosts.forEach((post) => {
     const date = post.data.date;
-    const year = date.getFullYear();
-    const month = date.getMonth() + 1;
+    const { year, month } = contentDateParts(date);
     const monthKey = `${year}-${String(month).padStart(2, "0")}`;
     monthlyMap.set(monthKey, (monthlyMap.get(monthKey) || 0) + 1);
 

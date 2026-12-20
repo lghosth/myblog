@@ -1,4 +1,5 @@
 ---
+import { formatContentDate } from "@/toolkit/posts/contentDate";
 import type { CollectionEntry } from "astro:content";
 import { currentLocale, t } from "@/i18n";
 
@@ -10,7 +11,7 @@ const { moment } = Astro.props;
 
 // 格式化日期
 function formatDate(date: Date): string {
-  return date.toLocaleDateString(currentLocale, {
+  return formatContentDate(date, currentLocale, {
     year: "numeric",
     month: "long",
     day: "numeric",

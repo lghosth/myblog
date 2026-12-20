@@ -1,4 +1,6 @@
 ---
+import { formatContentDate } from "@/toolkit/posts/contentDate";
+import { calculateReadingMinutes } from "@/toolkit/posts/calculateStats";
 import { currentLocale, t } from "@/i18n";
 
 interface Props {
@@ -11,31 +13,11 @@ interface Props {
 
 const { title, date, wordCount, readingTime } = Astro.props;
 
-// Format date helper
-function formatDate(d: Date): string {
-  return d.toLocaleDateString(currentLocale, {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  });
-}
-
-// Format full date helper
-function formatFullDate(d: Date): string {
-  return d.toLocaleString(currentLocale, {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
-}
-
-// Calculate reading time (assuming 200 words per minute)
-const estimatedReadingTime = wordCount
-  ? Math.ceil(wordCount / 200)
-  : readingTime || 1;
+const fullDate = formatContentDate(date, currentLocale, {
+  year: "numeric", month: "2-digit", day: "2-digit",
+  hour: "2-digit", minute: "2-digit", second: "2-digit",
+});
+const estimatedReadingTime = readingTime ?? (wordCount == null ? 1 : calculateReadingMinutes(wordCount));
 ---
 
 <header>
@@ -44,25 +26,25 @@ const estimatedReadingTime = wordCount
   <div class="meta">
     <span
       class="item"
-      title={`${t("post.createdAt")}: ${formatFullDate(date)}`}
+      title={`${t("post.createdAt")}: ${fullDate}`}
     >
       <span class="icon">
         <i class="ic i-ri-calendar-line"></i>
       </span>
       <span class="text">{t("post.publishedAt")} </span>
       <time itemprop="dateCreated datePublished" datetime={date.toISOString()}>
-        {formatDate(date)}
+        {formatContentDate(date, currentLocale)}
       </time>
     </span>
 
     {
-      wordCount && (
+      wordCount != null && (
         <span class="item" title={t("post.wordCount")}>
           <span class="icon">
             <i class="ic i-ri-edit-2-line" />
           </span>
           <span class="text">{t("post.wordCount")} </span>
-          <span>{wordCount.toLocaleString()}</span>
+          <span>{wordCount.toLocaleString(currentLocale)}</span>
           <span class="text"> {t("post.words")}</span>
         </span>
       )

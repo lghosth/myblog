@@ -1,6 +1,7 @@
 ---
 import { currentLocale, getT } from "@/i18n";
 import { generateRandomBrightColor } from "@/toolkit/tools/generateRandomBrightColor";
+import { getImage } from "astro:assets";
 import { covers } from "../Images.astro";
 import { sample } from "es-toolkit";
 
@@ -8,7 +9,7 @@ interface NavPost {
   title: string;
   slug: string;
   category?: string;
-  cover?: string;
+  cover?: import("astro").ImageMetadata | string;
 }
 
 interface Props {
@@ -19,6 +20,21 @@ interface Props {
 
 const { prevPost, nextPost, nextGradientCover = false } = Astro.props;
 const t = getT(currentLocale);
+
+// 导航卡片只需缩略图。外部封面仍使用文章配置的链接。
+async function navBackground(post?: NavPost) {
+  if (!post) return undefined;
+  if (nextGradientCover) {
+    return `background-image: linear-gradient(to bottom right, ${generateRandomBrightColor()}, ${generateRandomBrightColor()});`;
+  }
+  const cover = post.cover || sample(covers);
+  const url = typeof cover === "string"
+    ? cover
+    : (await getImage({ src: cover, width: Math.min(720, cover.width), format: "webp", quality: 78 })).src;
+  return `background-image: url(${url});`;
+}
+
+const [prevStyle, nextStyle] = await Promise.all([navBackground(prevPost), navBackground(nextPost)]);
 ---
 
 <div class="post-nav">
@@ -30,11 +46,7 @@ const t = getT(currentLocale);
           itemprop="url"
           rel="prev"
           title={prevPost.title}
-          style={
-            nextGradientCover
-              ? `background-image: linear-gradient(to bottom right, ${generateRandomBrightColor()}, ${generateRandomBrightColor()});`
-              : `background-image: url(${prevPost.cover || sample(covers ?? []).src});`
-          }
+          style={prevStyle}
         >
           <span class="type">{t("post.previousPost")}</span>
           {prevPost.category && (
@@ -57,11 +69,7 @@ const t = getT(currentLocale);
           itemprop="url"
           rel="next"
           title={nextPost.title}
-          style={
-            nextGradientCover
-              ? `background-image: linear-gradient(to bottom right, ${generateRandomBrightColor()}, ${generateRandomBrightColor()});`
-              : `background-image: url(${nextPost.cover || sample(covers ?? []).src});`
-          }
+          style={nextStyle}
         >
           <span class="type">{t("post.nextPost")}</span>
           {nextPost.category && (

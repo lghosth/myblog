@@ -14,6 +14,7 @@ interface Props {
 
 const {
   enable = false,
+  preload = true,
   fixedCover,
   gradient = false,
   covers = [],
@@ -46,6 +47,7 @@ const singleImage =
               src={cover}
               alt={title}
               index={index}
+              preload={preload}
               isListItem={true}
             />
           ))}
@@ -55,6 +57,7 @@ const singleImage =
           src={singleImage}
           alt={title}
           index={0}
+          preload={preload}
           isListItem={false}
         />
       )}

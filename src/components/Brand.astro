@@ -1,5 +1,6 @@
 ---
-import { t } from "@/i18n";
+import { isoContentDate } from "@/toolkit/posts/contentDate";
+import { currentLocale, t } from "@/i18n";
 
 interface PostMeta {
   date: Date;
@@ -31,19 +32,7 @@ const shouldShowSubtitle = !pageTitle && !postMeta && subtitle;
 const shouldShowPostMeta = !!postMeta;
 const isPageBrand = !!pageTitle;
 
-function formatDate(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
 
-function formatWordCount(count: number): string {
-  if (count >= 1000) {
-    return `${(count / 1000).toFixed(1)}k`;
-  }
-  return String(count);
-}
 ---
 
 <div
@@ -82,12 +71,12 @@ function formatWordCount(count: number): string {
         <div class="meta text-base mt-2.5 opacity-80 flex flex-wrap gap-3 items-center justify-center">
           <span
             class="item flex gap-1 items-center"
-            title={`${t("post.publishedAt")} ${formatDate(postMeta.date)}`}
+            title={`${t("post.publishedAt")} ${isoContentDate(postMeta.date)}`}
           >
             <i class="i-ri-calendar-line" />
             <span class="text">{t("post.publishedAt")}</span>
             <time datetime={postMeta.date.toISOString()}>
-              {formatDate(postMeta.date)}
+              {isoContentDate(postMeta.date)}
             </time>
           </span>
           <span
@@ -97,7 +86,7 @@ function formatWordCount(count: number): string {
             <i class="i-ri-quill-pen-line" />
             <span class="text">{t("post.wordCount")}</span>
             <span>
-              {formatWordCount(postMeta.wordCount)}
+              {postMeta.wordCount.toLocaleString(currentLocale)}
               {t("post.words")}
             </span>
           </span>

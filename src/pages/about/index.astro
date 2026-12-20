@@ -3,7 +3,7 @@ import Layout from "@/layouts/Layout.astro";
 import Breadcrumb from "@/components/post/Breadcrumb.astro";
 import PostHeader from "@/components/post/PostHeader.astro";
 import PostFooter from "@/components/post/PostFooter.astro";
-import HyacineOutlet from "@hyacine/plugin-astro/components/HyacineOutlet.astro";
+import WalineComments from "@/components/post/WalineComments.astro";
 import { currentLocale } from "@/i18n";
 import AboutContent, { frontmatter as aboutFrontmatter } from "@/content/about.mdx";
 import themeConfig from "@/theme.config";
@@ -91,7 +91,6 @@ const siteName = themeConfig.siteName || "Site";
   </div>
 
   <div id="comments" class="comment">
-    {/* Hyacine Plugin Outlet: Waline 评论 */}
-    <HyacineOutlet name="comment" />
+    <WalineComments />
   </div>
 </Layout>

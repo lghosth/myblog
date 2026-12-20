@@ -29,9 +29,7 @@ old_project
 
 .vercel
 .env*.local
-hyacine.code-workspace
 generated/
-.hyacine
 .claude
 .codex
 AGENTS.md

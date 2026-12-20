@@ -1,37 +1,39 @@
-/* ============================================================
-   ArticleStatisticsCharts 全局样式（自 svelte scoped 迁移）
-   ============================================================ */
-
 .chart-section {
-  display: grid;
-  gap: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  margin-top: 1.5rem;
 }
 
 .chart-grid {
   display: grid;
-  gap: 1rem;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
 }
 
 .chart-card {
-  border: 1px solid color-mix(in srgb, var(--grey-4) 24%, transparent);
+  border: 1px solid
+    var(--border-color-card, color-mix(in srgb, var(--grey-4, #ccc) 24%, transparent));
   border-radius: 0.875rem;
-  background: color-mix(in srgb, var(--grey-1) 94%, transparent);
-  box-shadow: var(--shadow-card-soft);
-  padding: 0.25rem;
+  background: var(--surface-card, color-mix(in srgb, var(--grey-1, #fff) 96%, transparent));
+  box-shadow: var(--shadow-card-soft, 0 4px 16px rgb(0 0 0 / 4%));
+  padding: 1.25rem 1rem;
+  overflow: hidden;
 }
 
 .chart-canvas {
   width: 100%;
-  min-height: 21rem;
+  height: 21rem;
+}
+
+@media (min-width: 48rem) {
+  .chart-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (min-width: 64rem) {
-  .chart-grid {
-    grid-template-columns: 1fr 1fr;
-  }
-
   .chart-canvas {
-    min-height: 22rem;
+    height: 22rem;
   }
 }

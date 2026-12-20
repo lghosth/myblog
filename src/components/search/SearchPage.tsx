@@ -1,5 +1,6 @@
 import { createEffect, createSignal, onCleanup, onMount } from "solid-js";
 
+import pagefindStyles from "@pagefind/component-ui/css?url";
 import { currentLocale, getT } from "@/i18n";
 import { lockBodyScroll } from "@/toolkit/ui/scrollLock";
 
@@ -46,10 +47,10 @@ function SearchPage(props: SearchPageProps) {
   const visible = () => (props.selector ? internalVisible() : Boolean(props.showSearch));
 
   async function initPagefindComponentUi() {
-    if (isDev) return;
+    if (isDev || customElements.get("pagefind-input")) return;
 
     try {
-      await Promise.all([import("@pagefind/component-ui"), import("@pagefind/component-ui/css")]);
+      await import("@pagefind/component-ui");
     } catch (error) {
       console.warn("Pagefind Component UI 初始化失败：", error);
     }
@@ -101,8 +102,6 @@ function SearchPage(props: SearchPageProps) {
   }
 
   onMount(() => {
-    void initPagefindComponentUi();
-
     // 监听 selector 点击
     let element: HTMLElement | null = null;
 
@@ -163,6 +162,7 @@ function SearchPage(props: SearchPageProps) {
     clearHideTimeout();
 
     if (visible()) {
+      void initPagefindComponentUi();
       setRendered(true);
 
       if (typeof window === "undefined") {
@@ -258,6 +258,7 @@ function SearchPage(props: SearchPageProps) {
             </div>
           ) : (
             <div class="pagefind-component-shell" data-testid="pagefind-component-shell">
+              {rendered() && <link rel="stylesheet" href={pagefindStyles} />}
               <pagefind-config
                 instance={pagefindInstanceName}
                 bundle-path="/pagefind/"

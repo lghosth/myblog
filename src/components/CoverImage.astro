@@ -7,13 +7,14 @@ interface Props {
   alt: string;
   index: number;
   isListItem?: boolean;
+  preload?: boolean;
 }
 
-const { src, alt, index, isListItem = false } = Astro.props as Props;
+const { src, alt, index, preload = true, isListItem = false } = Astro.props as Props;
 
 // 动画延迟(仅多图轮播)
 const animationDelay = isListItem ? `${index * 6}s` : "0s";
-const isPrimaryCarouselImage = !isListItem || index === 0;
+const prioritize = preload && (!isListItem || index === 0);
 
 // Astro 的 <Image /> 需要 ImageMetadata；字符串（public 路径/远程 URL）用 <img> 兜底
 const isStringSrc = typeof src === "string";
@@ -36,9 +37,9 @@ const assetSrc = !isStringSrc ? (src as ImageMetadata) : undefined;
           src={imgSrc}
           alt={alt}
           class="cover-image"
-          loading={isPrimaryCarouselImage ? "eager" : "lazy"}
+          loading={prioritize ? "eager" : "lazy"}
           decoding="async"
-          fetchpriority={isPrimaryCarouselImage ? "high" : "auto"}
+          fetchpriority={prioritize ? "high" : "auto"}
         />
       ) : (
         <Image
@@ -46,9 +47,9 @@ const assetSrc = !isStringSrc ? (src as ImageMetadata) : undefined;
           alt={alt}
           layout="constrained"
           format="avif"
-          priority={isPrimaryCarouselImage}
+          priority={prioritize}
           quality={65}
-          decoding={isPrimaryCarouselImage ? "sync" : "async"}
+          decoding={prioritize ? "sync" : "async"}
           class="cover-image"
         />
       )}
@@ -59,8 +60,8 @@ const assetSrc = !isStringSrc ? (src as ImageMetadata) : undefined;
       alt={alt}
       class="single-image"
       loading="eager"
-      decoding="sync"
-      fetchpriority="high"
+      decoding={prioritize ? "sync" : "async"}
+      fetchpriority={prioritize ? "high" : "auto"}
     />
   ) : (
     <Image
@@ -69,8 +70,8 @@ const assetSrc = !isStringSrc ? (src as ImageMetadata) : undefined;
       layout="constrained"
       format="avif"
       class="single-image"
-      priority={true}
-      decoding="sync"
+      priority={prioritize}
+      decoding={prioritize ? "sync" : "async"}
     />
   )
 }

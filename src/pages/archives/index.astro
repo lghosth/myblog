@@ -1,4 +1,5 @@
 ---
+import { contentMonthDay } from "@/toolkit/posts/contentDate";
 import Layout from "../../layouts/Layout.astro";
 import { getCollection } from "astro:content";
 import { structurePostsByDate } from "@/toolkit/posts/structurePostsByDate";
@@ -31,12 +32,6 @@ else if (totalPosts > 80) cheers = "good";
 else if (totalPosts > 50) cheers = "nice";
 else if (totalPosts > 30) cheers = "ok";
 
-// Helper to format date
-function formatDate(date: Date): string {
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${month}-${day}`;
-}
 ---
 
 <Layout pageTitle={t("archive.title")}>
@@ -103,7 +98,7 @@ function formatDate(date: Date): string {
                         itemprop="dateCreated"
                         datetime={postDate.toISOString()}
                       >
-                        {formatDate(postDate)}
+                        {contentMonthDay(postDate)}
                       </time>
                     </div>
 

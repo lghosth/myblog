@@ -21,32 +21,23 @@
 - 延续 ShokaX 原版设计语言的优雅界面
 - 内置日间 / 暗夜主题模式
 - 双栏和三栏双布局支持
-- 通过 Hyc 交互式安装、配置和使用博客
-- 基于 Hyacine Plugins 的可扩展插件体系
 - 丰富的 Markdown / MDX 增强特性
 - 支持标签云、时间线视图与分类树结构
 - 基于 Pagefind 的无后端高性能全文搜索
 - 独立的友链、文章统计和关于页面支持
 - 开箱即用的说说 / 动态支持
 - 自动生成智能目录（ToC）
-- HyC 赋能的 AI 摘要和 AI 文章推荐
 - 基于 AES-256-GCM 和 PBKDF2 的构建时文章加密
 - 以性能优先为核心的设计与开发理念
 - 更多扩展能力，详见文档说明
 
 ## 📦 安装
 
-本项目建议使用 [Node.js](https://nodejs.org/)（v22.12 及以上）与 [pnpm](https://pnpm.io/) 运行。
-
-你可以直接将本仓库 Clone 到本地（并为我们点一个 Star 😜），来开始使用。也可使用[由 HyC 提供的交互式安装支持](https://docs.astro.kaitaku.xyz/start/guides/)
+本项目建议使用 [Node.js](https://nodejs.org/)（推荐 24，最低 22.23.4）与 [pnpm](https://pnpm.io/) 运行。
 
 快速开始：
 
 ```bash
-git clone https://github.com/theme-shoka-x/astro-blog-shokax
-
-cd astro-blog-shokax
-
 pnpm install
 
 # 启动开发服务器
@@ -84,46 +75,22 @@ astro-blog-shokax
 │   ├── toolkit/                  # 工具函数
 │   ├── content.config.ts         # 内容集合配置文件
 │   ├── covers.config.ts          # 封面图预设配置
-│   ├── theme.config.ts           # 🌟 主题配置文件
-│   ├── theme.config.template.txt # HyC 交互式配置模板
-├── hyacine.plugin.ts             # 🌟 Hyacine 插件配置文件
-├── hyacine.yml                   # HyC 配置文件
-├── astro.config.mjs              # 🌟 Astro 配置文件
+│   └── theme.config.ts           # 🌟 主题配置文件
+└── astro.config.mjs              # 🌟 Astro 配置文件
 
 # 带有 🌟 的是使用本主题时需要关注的文件夹和文件
 ```
 
-## ⚙️ HyC 能力
+## ⚙️ 本地内容与功能配置
 
-ShokaX 内置 `@hyacine/cli` 与 `@hyacine/plugin-*` 插件生态，提供如下能力：
+文章放在 `src/posts/`，动态放在 `src/moments/`，均支持 Markdown 和 MDX。使用文章的 `draft` 字段控制发布，目录分类仍支持 `${folder}`。构建直接读取本地文件。
 
-- AI 推荐和总结
-- 交互式安装和配置
-- 本地轻量 CMS
-- 丰富的博客扩展插件（建站时间、点击特效、文章时效性预警、评论系统、音乐播放器、访问量统计等）
+在 `src/theme.config.ts` 中配置功能。
 
-```shell
-# 建议全局安装（或在本地 pnpm add -D @hyacine/cli 后使用 pnpm hyc）
-pnpm add -g @hyacine/cli
-
-hyc sync # 同步数据库和内容集合
-
-# 创建新文章
-hyc new "标题"
-
-# 发布文章
-hyc publish "标题/slug/文件名"
-
-# 按分类整理文章
-hyc sort category
-
-# 启动本地 CMS 和交互式配置
-hyc serve
-# 访问官方控制台 https://hyc.kaitaku.xyz/ 以开始使用
-
-# Hyacine 插件在 hyacine.plugin.ts 中集中配置
-# 支持 site uptime、mouse fireworks、article age warning、vercount、waline 评论、AI 内容、nyx 播放器等
-```
+- `siteUptime`、`mouseFirework`、`visibilityTitle` 和 `articleAgeWarning` 控制运行时间、点击特效、标签页标题和文章时效提醒。
+- `analytics` 配置 GA4 和 Umami，`vercount` 控制访问统计脚本。文章统计页通过 ECharts 展示本地数据。
+- 设置 `walineComments.serverURL` 可启用评论。友链页还需开启 `friends.comments`。播放器需要启用 `nyxPlayer.enable` 并提供非空的 `urls`。
+- `aiContent.enable` 仅展示文章元数据中已有的摘要和推荐。摘要字段为 `ai_summary` 和 `ai_model`，`similarPosts` 列表项含 `slug`、`title` 和 `score`。推荐仅链接公开文章。站点不调用远程生成服务。
 
 ## 🚀 性能
 
@@ -136,7 +103,7 @@ hyc serve
 以下耦合点与版本锁定，在重大升级前应重新评估：
 
 - **自定义 Markdown 管线**：`@astrojs/markdown-satteri` + `satteri` 整体替换了 Astro 内置的 Markdown/remark/rehype 处理链（见 `astro.config.mjs` → `markdown.processor`）。这是未来 Astro 大版本升级时最大的耦合点——升级 Astro 前需优先验证该处理链。
-- **版本锁定**：`astro` 精确固定（`7.2.4`）；`pnpm-workspace.yaml` 的 overrides 锁定 `vite@8.1.3` 与 `rolldown@1.1.4`。这些锁定仍因 Windows 构建稳定性保留（rolldown 新版本在 Windows 虚拟模块场景会崩溃）；依赖升级时应重新评估锁定是否仍必要。
+- **构建版本** 在 `package.json` 中固定为 Astro 7.5.2 和 Vite 8.4.4。请使用 Node 24 和仓库中的 pnpm 锁文件复现构建。
 - **加密文章**：AES-256-GCM + PBKDF2（600k 迭代，OWASP 2023 推荐阈值）。密文/salt/iv 随页面 HTML 下发，离线暴力破解始终可行——请使用强密码。加密文章已从 RSS 与 sitemap 中排除。
 
 ## 📦 版本控制
@@ -243,7 +210,7 @@ layout: {
 - 本项目的主要样式与设计理念来自 [Shoka](https://github.com/amehime/hexo-theme-shoka)，但本项目为独立实现，仅在设计理念与风格上受到启发，出于致敬目的，在`licenses`目录下放置 Shoka 的原始 MIT 许可证(LICENSE-shoka)
 - 本项目是 [Hexo ShokaX](https://github.com/theme-shoka-x/hexo-theme-shokaX) 的独立自研重写版本，未直接使用其代码与资源，为独立实现，且本仓库由 ShokaX 项目团队直接维护，与 Hexo ShokaX 作者相同，所以本项目使用 ShokaX 作为项目名称
 - 本项目中默认的 avatar 图片为 [QuAn\_](https://www.pixiv.net/users/6657532) 的作品，本项目中该图片仅用于展示，版权归原作者所有，用户需自行确认使用合规性，请在正式部署前使用版权可控的图片替换本图片
-- 本项目使用了 [Maple Mono](https://font.subf.dev/zh-cn/) 和[霞鹜文楷](https://github.com/lxgw/LxgwWenKai) 作为项目的默认字体，两款字体均为 OFL 1.1 许可证，其分发许可证分别为`licenses/LICENSE-maple-mono.txt`和`licenses/OFL.txt`
+- 正文使用[霞鹜文楷](https://github.com/lxgw/LxgwWenKai)，按 OFL 1.1 分发，许可证见 `licenses/OFL.txt`。代码优先使用读者设备上的 Maple Mono，未安装时使用系统等宽字体。
   本项目在构建过程中会在遵从 OFL 1.1 许可证的前提下对字体进行子集化、格式转换与压缩
 - 本项目默认使用的 cover 来自 [Unsplash](https://unsplash.com/)，遵循 [Unsplash License](https://unsplash.com/license) 使用与分发
 - 本项目本身（即根目录下的`LICENSE`）只适用于本项目中的代码资源，对于不包含于上述内容中的其他未标明或未知的非代码资产，本项目本身的 LICENSE 不适用，应视为原作者保留所有权

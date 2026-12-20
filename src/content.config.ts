@@ -1,55 +1,10 @@
-import type { Loader } from "astro/loaders";
 import { glob } from "astro/loaders";
 import { defineCollection } from "astro:content";
 import { z } from "astro/zod";
-import { hyacineLoader } from "@hyacine/sdk/astro";
 import { FOLDER_CATEGORY_TOKEN, withFolderCategories } from "./toolkit/posts/folderCategories";
 
-const hyacineApiUrl =
-  (typeof import.meta !== "undefined" && import.meta.env?.HYACINE_API_URL) ||
-  process.env.HYACINE_API_URL;
-const hyacineToken =
-  (typeof import.meta !== "undefined" && import.meta.env?.HYACINE_READ_TOKEN) ||
-  process.env.HYACINE_READ_TOKEN;
-
-// 运行模式判定：环境变量优先，默认 "cloud"
-const envMode =
-  (typeof import.meta !== "undefined" && import.meta.env?.HYACINE_MODE) ||
-  process.env.HYACINE_MODE ||
-  (typeof import.meta !== "undefined" && import.meta.env?.HYACINE_LOADER_MODE) ||
-  process.env.HYACINE_LOADER_MODE;
-const isAiOnlyEnv =
-  (typeof import.meta !== "undefined" && import.meta.env?.HYACINE_AI_ONLY === "true") ||
-  process.env.HYACINE_AI_ONLY === "true";
-
-const configuredMode = envMode || "cloud";
-const isLocalMode =
-  isAiOnlyEnv ||
-  configuredMode === "local" ||
-  configuredMode === "replica" ||
-  configuredMode === "ai-only";
-
-// 仅在配置了 API URL 且为 cloud 模式时启用远程 D1 loader；local 模式保持本地文件 loader
-const useRemoteD1Loader = Boolean(hyacineApiUrl) && !isLocalMode;
-
-const postsLoader: Loader = useRemoteD1Loader
-  ? // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- hyacineLoader 兼容 Astro Loader 协议
-    (hyacineLoader({
-      apiUrl: hyacineApiUrl!,
-      token: hyacineToken,
-      prefix: "src/posts",
-      withAiMetadata: true,
-      calculateSimilarGraph: true,
-    }) as Loader)
-  : withFolderCategories(
-      glob({
-        pattern: "**/*.{md,mdx}",
-        base: "src/posts",
-      }),
-    );
-
 const posts = defineCollection({
-  loader: postsLoader,
+  loader: withFolderCategories(glob({ pattern: "**/*.{md,mdx}", base: "src/posts" })),
   schema: ({ image }) =>
     z.object({
       title: z.string(),
@@ -85,7 +40,7 @@ const posts = defineCollection({
       ai_summary: z.string().optional(),
       ai_model: z.string().optional(),
       summary: z.string().optional(),
-      // Hyacine SDK 自动注入的 AI 数据字段
+      // 兼容本地预生成的嵌套摘要和相似文章
       ai: z
         .object({
           summary: z
@@ -134,23 +89,9 @@ const posts = defineCollection({
     }),
 });
 
-const momentsLoader: Loader = useRemoteD1Loader
-  ? // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- hyacineLoader 兼容 Astro Loader 协议
-    (hyacineLoader({
-      apiUrl: hyacineApiUrl!,
-      token: hyacineToken,
-      prefix: "src/moments",
-      withAiMetadata: false,
-      calculateSimilarGraph: false,
-    }) as Loader)
-  : glob({
-      pattern: "**/*.{md,mdx}",
-      base: "src/moments",
-    });
-
 // 动态/说说集合
 const moments = defineCollection({
-  loader: momentsLoader,
+  loader: glob({ pattern: "**/*.{md,mdx}", base: "src/moments" }),
   schema: ({ image }) =>
     z.object({
       date: z.coerce.date().refine((date) => !Number.isNaN(date.getTime()), {

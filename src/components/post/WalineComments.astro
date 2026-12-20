@@ -1,0 +1,21 @@
+---
+import themeConfig from "@/theme.config";
+import walineStyles from "@waline/client/style?url";
+const options = themeConfig.walineComments;
+---
+{options?.serverURL?.trim() && (
+  <>
+    <link rel="stylesheet" href={walineStyles} />
+    <div id="waline" aria-label="评论区" data-options={JSON.stringify(options)}></div>
+  </>
+)}
+<script>
+  import type { WalineInitOptions } from "@waline/client";
+
+  const el = document.querySelector<HTMLElement>("#waline");
+  if (el?.dataset.options) {
+    const options: Omit<WalineInitOptions, "el"> = JSON.parse(el.dataset.options);
+    const { init } = await import("@waline/client");
+    init({ ...options, el });
+  }
+</script>

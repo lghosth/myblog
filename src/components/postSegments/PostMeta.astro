@@ -1,4 +1,5 @@
 ---
+import { formatContentDate } from "@/toolkit/posts/contentDate";
 import { currentLocale, t } from "@/i18n";
 
 export interface Props {
@@ -11,7 +12,7 @@ export interface Props {
 const { date, showLabel = false, wordCount, readTime } = Astro.props;
 
 const formatDate = (d: Date) =>
-  d.toLocaleDateString(currentLocale, {
+  formatContentDate(d, currentLocale, {
     year: "numeric",
     month: "long",
     day: "numeric",
@@ -23,7 +24,7 @@ const formatReadTime = (minutes: number) => `${minutes} ${t("post.minutes")}`;
 <div class={`post-meta text-grey-5${showLabel ? " full" : ""}`}>
   <span
     class="meta-item"
-    title={`${t("post.publishedAt")}：${date.toLocaleString()}`}
+    title={`${t("post.publishedAt")}：${formatContentDate(date, currentLocale, {})}`}
   >
     <span class="icon">
       <i class="i-ri-calendar-line"></i>
@@ -37,7 +38,7 @@ const formatReadTime = (minutes: number) => `${minutes} ${t("post.minutes")}`;
   </span>
 
   {
-    wordCount && (
+    wordCount != null && (
       <span class="meta-item" title={t("post.wordCount")}>
         <span class="icon">
           <i class="i-ri-pencil-line" />
@@ -46,14 +47,14 @@ const formatReadTime = (minutes: number) => `${minutes} ${t("post.minutes")}`;
         {showLabel && <span class="text">{t("post.wordCount")}</span>}
 
         <span>
-          {wordCount} {t("post.words")}
+          {wordCount.toLocaleString(currentLocale)} {t("post.words")}
         </span>
       </span>
     )
   }
 
   {
-    readTime && (
+    readTime != null && (
       <span class="meta-item" title={t("post.readingTime")}>
         <span class="icon">
           <i class="i-ri-time-line" />

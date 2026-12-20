@@ -1,6 +1,7 @@
 import type { Post } from "./types";
 import { describe, expect, it } from "vitest";
 import {
+  articleStats,
   calculatePostStats,
   calculateReadingMinutes,
   calculateTotalWords,
@@ -150,5 +151,14 @@ describe("calculatePostStats", () => {
     const stats = calculatePostStats(posts, { wordsPerMinute: 200 });
     expect(stats.totalWords).toBe(4);
     expect(stats.totalReadingTime).toBe("1 minute");
+  });
+});
+
+describe("文章字数和阅读时长", () => {
+  it("使用与列表一致的中英文计数和每分钟 300 字的速度", () => {
+    expect(articleStats("文".repeat(299) + " Astro")).toEqual({ wordCount: 300, readTime: 1 });
+    expect(articleStats("文".repeat(300) + " Astro")).toEqual({ wordCount: 301, readTime: 2 });
+    expect(articleStats("Hello 世界", 2)).toEqual({ wordCount: 3, readTime: 2 });
+    expect(articleStats("")).toEqual({ wordCount: 0, readTime: 0 });
   });
 });

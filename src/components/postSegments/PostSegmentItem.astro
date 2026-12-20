@@ -48,8 +48,9 @@ const {
           ) : (
             <Image
               src={cover}
-              widths={[320, 400, 480, 640, 800, 960]}
-              sizes="(min-width: 768px) 480px, 90vw"
+              width={Math.min(960, cover.width)}
+              widths={[360, 480, 720, 960]}
+              sizes="(max-width: 768px) 90vw, (min-width: 1024px) 420px, 46vw"
               quality={55}
               alt={title}
               priority={!lazy}

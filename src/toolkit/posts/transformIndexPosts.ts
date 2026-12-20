@@ -1,6 +1,6 @@
 import type { ImageMetadata } from "astro";
 import type { CollectionEntry } from "astro:content";
-import { calculateReadingMinutes, countWords, DEFAULT_WORDS_PER_MINUTE } from "./calculateStats";
+import { articleStats, calculateReadingMinutes, DEFAULT_WORDS_PER_MINUTE } from "./calculateStats";
 import { resolveExcerpt } from "./excerpt";
 import { toPostProjection } from "./projection";
 
@@ -81,8 +81,7 @@ export function transformIndexPosts(
   const useAiExcerpt = excerptSource === "ai";
 
   return postList.map((post) => {
-    const wordCount = countWords(post.body || "");
-    const readTime = calculateReadTime(wordCount, wordsPerMinute);
+    const { wordCount, readTime } = articleStats(post.body ?? "", wordsPerMinute);
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion, typescript/no-explicit-any -- 允许动态提取 AI 摘要
     const postDataAny = post.data as Record<string, any>;
     const aiSummary = useAiExcerpt

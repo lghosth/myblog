@@ -25,9 +25,6 @@ export function normalizeRightSidebarCardOrder(
 }
 
 export function truncateRightSidebarText(text: string, maxLength: number): string {
-  if (text.length <= maxLength) {
-    return text;
-  }
-
-  return `${text.slice(0, maxLength)}...`;
+  const chars = Array.from(text);
+  return chars.length <= maxLength ? text : `${chars.slice(0, maxLength).join("")}...`;
 }
