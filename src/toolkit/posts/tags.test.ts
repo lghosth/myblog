@@ -36,7 +36,7 @@ describe("tags helpers", () => {
       createPost({
         id: "p1",
         date: "2025-01-01T00:00:00.000Z",
-        tags: ["astro", "mdx"],
+        tags: ["astro", "mdx", "Astro", "mdx"],
       }),
       createPost({
         id: "p2",

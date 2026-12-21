@@ -38,6 +38,7 @@ export function buildCanonicalTags(posts: Post[]): CanonicalTag[] {
   >();
 
   posts.forEach((post) => {
+    const counted = new Set<string>();
     (post.data.tags || []).forEach((rawTag) => {
       const tagName = normalizeTagName(rawTag);
       const slug = toTagSlug(tagName);
@@ -47,6 +48,8 @@ export function buildCanonicalTags(posts: Post[]): CanonicalTag[] {
       }
 
       const current = tagMap.get(slug);
+      const duplicate = counted.has(slug);
+      counted.add(slug);
 
       if (!current) {
         tagMap.set(slug, {
@@ -57,7 +60,7 @@ export function buildCanonicalTags(posts: Post[]): CanonicalTag[] {
         return;
       }
 
-      current.count += 1;
+      if (!duplicate) current.count += 1;
       current.aliases.add(tagName);
       current.displayName = pickPreferredTagName([current.displayName, tagName]);
     });

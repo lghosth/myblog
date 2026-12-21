@@ -62,3 +62,25 @@ export function formatCategories(
 
   return limitAndSort(roots);
 }
+
+/** 和分类详情页一致，每篇文章在路径上的每个分类只统计一次。 */
+export function collectCategories(posts: Post[]): Category[] {
+  const categories = new Map<string, Category>();
+  for (const post of posts) {
+    let parent: string | undefined;
+    for (const name of new Set(post.data.categories)) {
+      const category: Category = categories.get(name) ?? {
+        _id: name,
+        name,
+        parent,
+        posts: [],
+        length: 0,
+      };
+      category.posts.push(post);
+      category.length = category.posts.length;
+      categories.set(name, category);
+      parent = name;
+    }
+  }
+  return [...categories.values()];
+}

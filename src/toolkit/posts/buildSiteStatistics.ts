@@ -54,7 +54,7 @@ export function buildSiteStatistics(
     const monthKey = `${year}-${String(month).padStart(2, "0")}`;
     monthlyMap.set(monthKey, (monthlyMap.get(monthKey) || 0) + 1);
 
-    (post.data.categories || []).forEach((category) => {
+    new Set(post.data.categories).forEach((category) => {
       categoryMap.set(category, (categoryMap.get(category) || 0) + 1);
     });
   });

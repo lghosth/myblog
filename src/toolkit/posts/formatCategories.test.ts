@@ -1,6 +1,6 @@
 import type { Post } from "./types";
 import { describe, expect, it } from "vitest";
-import { formatCategories } from "./formatCategories";
+import { collectCategories, formatCategories } from "./formatCategories";
 
 describe("formatCategories", () => {
   const post1: Post = {
@@ -9,6 +9,11 @@ describe("formatCategories", () => {
     data: { title: "文章一", date: new Date(), categories: [], encrypted: false },
     body: "内容一",
   };
+  it("三级路径的每层均计入文章且不重复", () => {
+    const withPath = (categories: string[]) => ({ ...post1, data: { ...post1.data, categories } });
+    const posts = [withPath(["根", "子", "孙"]), withPath(["根", "子", "子"]), withPath(["根"])];
+    expect(collectCategories(posts).map((c) => c.length)).toEqual([3, 2, 1]);
+  });
   const post2: Post = {
     id: "p2",
     collection: "posts",
