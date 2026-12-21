@@ -43,6 +43,7 @@ const [prevStyle, nextStyle] = await Promise.all([navBackground(prevPost), navBa
       prevPost && (
         <a
           href={`/posts/${prevPost.slug}/`}
+          data-prefetch-post
           itemprop="url"
           rel="prev"
           title={prevPost.title}
@@ -66,6 +67,7 @@ const [prevStyle, nextStyle] = await Promise.all([navBackground(prevPost), navBa
       nextPost && (
         <a
           href={`/posts/${nextPost.slug}/`}
+          data-prefetch-post
           itemprop="url"
           rel="next"
           title={nextPost.title}

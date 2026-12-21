@@ -229,3 +229,13 @@ describe("transformIndexPosts", () => {
     expect(transformed[0].excerpt).toBe("description text");
   });
 });
+
+it("首页仅为公开文章标记预取入口", () => {
+  const rows = [{ draft: true }, { encrypted: true }, {}].map((flags, index) => ({
+    id: String(index),
+    collection: "posts" as const,
+    data: { title: "示例", date: new Date("2026-01-01"), encrypted: false, ...flags },
+  }));
+  const cards = transformIndexPosts(rows, { encryptedExcerpt: "加密文章" });
+  expect(cards.map((card) => card.publicPost)).toEqual([false, false, true]);
+});

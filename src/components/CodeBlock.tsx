@@ -18,6 +18,8 @@ import type { CodeBlockIcons } from "./code-block-element";
  */
 function CodeBlock() {
   onMount(async () => {
+    // 不支持 Web Components 的浏览器仍可阅读、选中和复制原始 pre。
+    if (!window.customElements || !HTMLElement.prototype.attachShadow) return;
     const icons: CodeBlockIcons = {
       copy: FileCopyFill.src,
       copied: CheckFill.src,

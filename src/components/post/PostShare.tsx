@@ -1,4 +1,5 @@
 import { createSignal, onCleanup, Show } from "solid-js";
+import { shareOrCopy, writeClipboard } from "@/toolkit/posts/share";
 import "./post-share.css";
 
 interface Props {
@@ -6,25 +7,6 @@ interface Props {
   title: string;
   copyTitle?: boolean;
   qrCode?: boolean;
-}
-
-async function writeClipboard(text: string) {
-  if (navigator.clipboard?.writeText) {
-    await navigator.clipboard.writeText(text);
-    return;
-  }
-
-  const textarea = document.createElement("textarea");
-  textarea.value = text;
-  textarea.readOnly = true;
-  textarea.style.cssText = "position:fixed;left:-9999px";
-  document.body.append(textarea);
-  try {
-    textarea.select();
-    if (!document.execCommand("copy")) throw new Error("复制失败");
-  } finally {
-    textarea.remove();
-  }
 }
 
 export default function PostShare(props: Props) {
@@ -36,10 +18,15 @@ export default function PostShare(props: Props) {
   let copiedTimer: number | undefined;
   onCleanup(() => clearTimeout(copiedTimer));
 
-  async function copyToClipboard() {
+  async function share(useSystem: boolean) {
     setError("");
     try {
-      await writeClipboard(props.copyTitle ? `${props.title}\n${props.url}` : props.url);
+      if (useSystem) {
+        const result = await shareOrCopy({ title: props.title, url: props.url });
+        if (result !== "copied") return;
+      } else {
+        await writeClipboard(props.copyTitle ? `${props.title}\n${props.url}` : props.url);
+      }
       setCopied(true);
       window.clearTimeout(copiedTimer);
       copiedTimer = window.setTimeout(() => setCopied(false), 2000);
@@ -81,15 +68,23 @@ export default function PostShare(props: Props) {
         <div>
           <p class="post-share__eyebrow">Share</p>
           <h2 id="post-share-title">分享这篇文章</h2>
-          <p class="post-share__desc">觉得有帮助的话，可以复制链接或用二维码分享给朋友。</p>
+          <p class="post-share__desc">使用系统分享，设备不支持时会复制链接。</p>
           <a class="post-share__fallback" href={props.url}>
             {props.url}
           </a>
         </div>
         <div class="post-share__actions">
-          <button type="button" class="post-share__button" onClick={copyToClipboard}>
+          <button type="button" class="post-share__button" onClick={() => share(false)}>
             <span class="i-ri-link-m" aria-hidden="true" />
-            {copied() ? "已复制" : "复制链接"}
+            <span aria-live="polite">{copied() ? "已复制" : "复制链接"}</span>
+          </button>
+          <button
+            type="button"
+            class="post-share__button post-share__button--secondary"
+            onClick={() => share(true)}
+          >
+            <span class="i-ri-share-line" aria-hidden="true" />
+            系统分享
           </button>
           <Show when={props.qrCode !== false}>
             <button
