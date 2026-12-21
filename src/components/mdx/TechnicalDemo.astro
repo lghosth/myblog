@@ -1,0 +1,16 @@
+---
+import type { DemoName } from "../demos/loader";
+
+interface Props {
+  name: DemoName;
+  title: string;
+}
+const {name, title} = Astro.props;
+---
+<technical-demo data-pagefind-ignore data-demo={name}>
+  <details>
+    <summary>{title}</summary>
+    <div data-demo-body>正在加载本地演示…</div>
+    <noscript>需要启用 JavaScript 才能操作演示。</noscript>
+  </details>
+</technical-demo>

@@ -2,21 +2,22 @@
 import { toPostHref } from "@/toolkit/posts/url";
 
 interface Props {
+  local?: boolean;
   posts: { slug: string; title: string; score: number }[];
   title?: string;
 }
 
-const {posts, title = "AI 推荐 · 相近文章"} = Astro.props;
+const {local, posts, title = "AI 推荐 · 相近文章"} = Astro.props;
 ---
 
 {
   posts.length > 0 && (
     <section
-      class="ai-similar-posts bg-grey-2 border border-grey-3"
-      aria-label="AI 相近文章推荐"
+      class:list={[local ? "reading-similar" : "ai-similar-posts", "bg-grey-2 border border-grey-3"]}
+      aria-label={title}
     >
       <div class="ai-similar-posts__title text-primary">
-        <span aria-hidden="true">🤖</span>
+        {!local && <span aria-hidden="true">🤖</span>}
         <span>{title}</span>
       </div>
 
@@ -25,9 +26,9 @@ const {posts, title = "AI 推荐 · 相近文章"} = Astro.props;
           <li class="ai-similar-posts__item">
             <a href={toPostHref(item.slug)} class="text-color">
               <span class="ai-similar-posts__name">{item.title}</span>
-              <span class="ai-similar-posts__score text-grey-5">
+              {!local && <span class="ai-similar-posts__score text-grey-5">
                 相似度 {Math.round(item.score * 100)}%
-              </span>
+              </span>}
             </a>
           </li>
         ))}
@@ -37,7 +38,7 @@ const {posts, title = "AI 推荐 · 相近文章"} = Astro.props;
 }
 
 <style>
-  .ai-similar-posts {
+  .reading-similar, .ai-similar-posts {
     margin-top: 1rem;
     margin-bottom: 1rem;
     padding: 0.875rem 1rem;

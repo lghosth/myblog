@@ -755,3 +755,14 @@ span.label {
     background-position: -2000vw;
   }
 }
+
+.md technical-demo {
+  display: block;
+  margin-block: 1rem;
+}
+.md technical-demo summary {
+  display: list-item;
+  cursor: pointer;
+  padding-block: 0.55rem;
+  font-weight: bold;
+}

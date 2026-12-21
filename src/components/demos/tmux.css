@@ -1,0 +1,47 @@
+.tmux-demo {
+  padding: 1rem;
+  border-radius: 0.65rem;
+  background: var(--grey-2);
+  font-size: 0.94rem;
+  overflow-wrap: anywhere;
+}
+.tmux-demo > div,
+.tmux-demo output {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.tmux-demo label {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  flex: 1 1 10rem;
+}
+.tmux-demo :is(input, button, select) {
+  color: inherit;
+  font: inherit;
+  padding: 0.4rem 0.6rem;
+  border-radius: 0.45rem;
+  border: 1px solid var(--grey-4);
+  background: var(--grey-1);
+  min-width: 0;
+}
+.tmux-demo button:enabled {
+  cursor: pointer;
+}
+.tmux-demo button:disabled {
+  opacity: 0.55;
+}
+.tmux-demo button[aria-pressed="true"] {
+  border-color: currentColor;
+  background: var(--color-red-a1);
+}
+.tmux-demo output {
+  justify-content: space-between;
+  font-family: monospace;
+  margin-block: 1rem;
+  padding: 0.7rem;
+  color: #c1ffe6;
+  background: #182a2d;
+  border-radius: 0.4rem;
+}

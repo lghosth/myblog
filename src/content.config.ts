@@ -43,6 +43,14 @@ const posts = defineCollection({
         ai_summary: z.string().optional(),
         ai_model: z.string().optional(),
         summary: z.string().optional(),
+        readingGuide: z
+          .object({
+            points: z.array(z.string().min(1)).min(1),
+            terms: z.record(z.string(), z.string().min(1)),
+            advice: z.string().min(1),
+            checklist: z.array(z.string().min(1)).optional(),
+          })
+          .optional(),
         // 兼容本地预生成的嵌套摘要和相似文章
         ai: z
           .object({

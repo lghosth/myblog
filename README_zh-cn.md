@@ -92,6 +92,15 @@ astro-blog-shokax
 - 设置 `walineComments.serverURL` 可启用评论。友链页还需开启 `friends.comments`。播放器需要启用 `nyxPlayer.enable` 并提供非空的 `urls`。
 - `aiContent.enable` 仅展示文章元数据中已有的摘要和推荐。摘要字段为 `ai_summary` 和 `ai_model`，`similarPosts` 列表项含 `slug`、`title` 和 `score`。推荐仅链接公开文章。站点不调用远程生成服务。
 
+### 离线准备阅读指南
+
+1. 在本地完成原文并检查公开标记。运行 `pnpm run reading:prepare ai-coding-workflow-terminal-tmux`，把参数换成文章 ID，省略参数可查看全部公开文章。草稿和加密文不参与处理。
+2. 命令只向终端输出 JSON 候选，按标签从原文摘句并用共同标签比例推荐相关文章。逐项核对出处，把候选句改写成简明释义和可验证的步骤，删去不适用的清单或推荐。命令不会改动文件或调用模型。
+3. 参考 tmux 原文，将校订后的 `summary`、`readingGuide` 和 `similarPosts` 写入文章 frontmatter。指南包含 `points`、`terms`、`advice` 和可选的 `checklist`。原文变更后重新运行命令，对照修订，构建只读取已保存的指南。
+4. 用 `pnpm run dev` 检查文章里的阅读指南、`/markdown/<id>.md` 和 `/llms.txt`。有代码块的文章另有 `/code/<id>.md`。复制提示词会把提示词和全文放入本机剪贴板。
+
+在 MDX 中导入 `@/components/mdx/TechnicalDemo.astro`，使用 `<TechnicalDemo name="tmux" title="试一试 tmux 窗口标签" />` 插入演示。新增演示时在 `src/components/demos/loader.ts` 注册动态导入，模块导出 `mount(target)` 并返回清理函数。首次展开时才加载演示模块。
+
 ## 🚀 性能
 
 我们使用 [LHCI](https://github.com/GoogleChrome/lighthouse-ci) 测试页面性能，每次提交下都有测试结果。我们对页面性能的最低要求为 Lighthouse 桌面 Performance 92+，实际表现在 98-100 之间：

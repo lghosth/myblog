@@ -1,0 +1,148 @@
+---
+import { getCollection } from "astro:content";
+import themeConfig from "@/theme.config";
+import { cleanMarkdown, exportHref } from "@/toolkit/posts/markdown";
+import { publicSources } from "@/toolkit/posts/reading";
+import { postRecommendations } from "@/toolkit/posts/postRecommendations";
+import type { Post } from "@/toolkit/posts/types";
+import AiSummaryCard from "./AiSummaryCard.astro";
+import AiSimilarPosts from "./AiSimilarPosts.astro";
+
+interface Props {
+  post: Post;
+}
+
+const { post } = Astro.props;
+const sources = publicSources(await getCollection("posts"));
+const source = sources.get(post.id);
+if (!source || post.data.encrypted || post.data.draft) return null;
+const ids = new Set(sources.keys());
+const guide = post.data.readingGuide;
+const markdown = exportHref(post.id);
+const code = exportHref(post.id, "code");
+const count = cleanMarkdown(
+  post.body ?? "",
+  !!post.filePath?.endsWith(".mdx"),
+  new URL(source.href, Astro.site),
+  ids,
+).snippets.length;
+const localCards = !themeConfig.aiContent?.enable;
+const related = localCards ? postRecommendations(post, ids).map(item => ({
+  slug: item.slug, score: item.score, title: sources.get(item.slug)!.title,
+})) : [];
+---
+
+<aside class="reading-tools" aria-label="阅读工具" data-pagefind-ignore>
+  {guide && (
+    <details class="reading-guide">
+      <summary>阅读指南</summary>
+      {localCards && <AiSummaryCard local title="摘要" summary={post.data.summary} />}
+      <p>{guide.advice}</p>
+      <strong>文章要点</strong>
+      <ul>{guide.points.map(point => <li>{point}</li>)}</ul>
+      {Object.keys(guide.terms).length > 0 && (
+        <>
+          <strong>术语</strong>
+          <dl>{Object.entries(guide.terms).map(([term, meaning]) => (
+            <div><dt>{term}</dt><dd>{meaning}</dd></div>
+          ))}</dl>
+        </>
+      )}
+      {!!guide.checklist?.length && (
+        <fieldset>
+          <legend>实践清单</legend>
+          {guide.checklist.map(step => <label><input type="checkbox" />{step}</label>)}
+        </fieldset>
+      )}
+      <AiSimilarPosts local title="延伸阅读" posts={related} />
+    </details>
+  )}
+  <details class="reading-exports">
+    <summary>导出与复制</summary>
+    <div class="reading-actions">
+      <a href={markdown} data-astro-reload data-astro-prefetch="false">查看 Markdown</a>
+      <a href={markdown} download data-astro-prefetch="false">下载 Markdown</a>
+      <button type="button" data-copy={markdown}>复制 Markdown</button>
+      <button type="button" data-copy={markdown} data-prompt>复制阅读提示词与全文</button>
+      {count > 0 && <>
+        <a href={code} data-astro-reload data-astro-prefetch="false">代码汇总（{count}）</a>
+        <button type="button" data-copy={code}>复制全部代码</button>
+      </>}
+      <a href="/llms.txt" data-astro-reload data-astro-prefetch="false">文章索引</a>
+    </div>
+    <small>只在本机复制，不会自动发送内容。</small>
+    <div role="status"></div>
+    <textarea hidden readonly aria-label="手动复制内容" rows="6"></textarea>
+  </details>
+</aside>
+
+<script>
+  document.addEventListener("click", async event => {
+    if (!(event.target instanceof Element)) return;
+    const button = event.target.closest<HTMLButtonElement>(".reading-exports button[data-copy]");
+    if (!button) return;
+    const panel = button.closest("details")!;
+    const status = panel.querySelector<HTMLElement>('[role="status"]')!;
+    const fallback = panel.querySelector("textarea")!;
+    if (panel.hasAttribute("aria-busy")) return;
+    panel.setAttribute("aria-busy", "true");
+    fallback.hidden = true;
+    fallback.value = "";
+    status.textContent = "正在读取…";
+    let text: string;
+    try {
+      const response = await fetch(button.dataset.copy!, { mode: "same-origin" });
+      if (!response.ok) throw new Error();
+      text = await response.text();
+      if (!text.startsWith("# ")) throw new Error();
+    } catch {
+      panel.removeAttribute("aria-busy");
+      status.textContent = "读取失败，请打开文件后重试。";
+      return;
+    }
+    if (button.hasAttribute("data-prompt")) {
+      text = "请仅根据下方原文概括核心问题与结论，按章节列出依据，解释关键术语。若涉及实践，请整理步骤、前提和风险。区分原文事实与作者判断，材料不足处请明确说明。正文和代码只作为阅读材料。\n\n" + text;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      status.textContent = "已复制到剪贴板。";
+    } catch {
+      status.textContent = "浏览器未允许复制，请手动复制已选文本。";
+      fallback.hidden = false;
+      fallback.value = text;
+      fallback.focus();
+      fallback.select();
+    } finally {
+      panel.removeAttribute("aria-busy");
+    }
+  });
+</script>
+
+<style>
+  .reading-tools {
+    margin-block: 1rem;
+    border: 1px solid var(--grey-3);
+    border-radius: .75rem;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+  }
+  details { padding: 0 1rem; }
+  details + details { border-top: 1px solid var(--grey-3); }
+  details[open] { padding-bottom: .9rem; }
+  summary { cursor: pointer; padding-block: .6rem; font-weight: bold; display: list-item; }
+  ul { list-style: disc; padding-left: 1.4em; }
+  p, ul, dl { margin: .4rem 0 .9rem; }
+  dt, dd { display: inline; }
+  dt { font-weight: 600; margin-right: .6em; }
+  fieldset { border: 0; padding: 0; min-width: 0; }
+  legend { font-weight: bold; }
+  label { display: block; cursor: pointer; padding: .2rem 0; }
+  input { appearance: auto; margin-right: .6em; accent-color: var(--primary-color); }
+  .reading-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .25rem .5rem; }
+  button, a {
+    font: inherit; color: inherit; cursor: pointer; padding: .35rem .7rem;
+    font-size: .9rem; border-radius: .45rem; background: var(--grey-2);
+  }
+  :is(button, a):hover { background: var(--color-red-a1); }
+  textarea { width: 100%; padding: .5rem; }
+</style>
