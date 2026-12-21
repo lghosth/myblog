@@ -47,3 +47,7 @@ export function toPostHref(idOrSlug: string): string {
 
   return `/posts/${encodePathSegments(normalized)}/`;
 }
+
+export function toShareImageHref(id: string): string {
+  return `/og/${encodePathSegments(id)}.jpg`;
+}

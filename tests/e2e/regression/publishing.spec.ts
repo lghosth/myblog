@@ -79,3 +79,19 @@ test("@regression 友链代码块和动态图片按页面注册", async ({ page 
   await zoom.locator("img.moment-image").click();
   await expect(zoom.locator("dialog")).toBeVisible();
 });
+
+test("@regression 隔离样例按 UTC 显示修订、复验，并按复验时刻提醒", async ({ page }) => {
+  const boundary = Date.parse("2026-02-01T03:00:00+08:00") + 181 * 86_400_000;
+  await page.clock.setFixedTime(new Date(boundary - 1));
+  await page.goto(POSTS.helloWorld);
+  await expect(page.locator('time[itemprop="dateModified"]')).toHaveText("2026/01/10");
+  await expect(page.locator('time[datetime="2026-01-31T19:00:00.000Z"]')).toHaveText("2026/01/31");
+  const warning = page.locator(".article-age-warning");
+  await expect(warning).toBeHidden();
+  await page.clock.setFixedTime(new Date(boundary));
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(warning).toBeVisible();
+  await expect(warning).toContainText("复验于 181 天前");
+  await page.goto(POSTS.encryptedTest);
+  await expect(page.locator('meta[property="og:image"],a[href*="myblog/issues"]')).toHaveCount(0);
+});

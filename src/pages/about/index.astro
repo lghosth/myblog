@@ -1,4 +1,5 @@
 ---
+import { articleDates } from "@/toolkit/posts/articleAgeDays";
 import Layout from "@/layouts/Layout.astro";
 import Breadcrumb from "@/components/post/Breadcrumb.astro";
 import PostHeader from "@/components/post/PostHeader.astro";
@@ -42,9 +43,10 @@ const fallbackDate = new Date();
 const title = frontmatter.title || "关于";
 const description = frontmatter.description || "关于页面";
 const publishDate = parseDate(frontmatter.date, fallbackDate);
-const updatedDate = frontmatter.updated
-  ? parseDate(frontmatter.updated, publishDate)
-  : undefined;
+const { updated } = articleDates({
+  date: publishDate,
+  updated: frontmatter.updated ? parseDate(frontmatter.updated, publishDate) : undefined,
+});
 
 const postPath = "/about/";
 const permalink = import.meta.env.SITE
@@ -69,15 +71,13 @@ const siteName = themeConfig.siteName || "Site";
     >
       <link itemprop="mainEntityOfPage" href={permalink} />
 
-      <PostHeader title={title} date={publishDate} />
+      <PostHeader title={title} date={publishDate} updated={updated} />
 
       <div class="body md" itemprop="articleBody">
         <AboutContent />
       </div>
 
       <PostFooter
-        date={publishDate}
-        updated={updatedDate}
         permalink={permalink}
         title={title}
         author={author}

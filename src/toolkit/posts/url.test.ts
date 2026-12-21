@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toCategoryHref, toPostHref, toTagHref, toTagSlug } from "./url";
+import { toCategoryHref, toPostHref, toShareImageHref, toTagHref, toTagSlug } from "./url";
 
 describe("url helpers", () => {
   it("normalizes tag slug with lowercase and separators", () => {
@@ -22,6 +22,10 @@ describe("url helpers", () => {
     expect(toPostHref("notes/hello world.md")).toBe("/posts/notes/hello%20world/");
     expect(toPostHref("/nested/path/")).toBe("/posts/nested/path/");
     expect(toPostHref("")).toBe("/posts/");
+  });
+
+  it("分享图按文章 ID 分段编码并保留子目录", () => {
+    expect(toShareImageHref("笔记/a + b")).toBe("/og/%E7%AC%94%E8%AE%B0/a%20%2B%20b.jpg");
   });
 
   it("keeps tag slug and href consistent", () => {

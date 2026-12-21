@@ -2,15 +2,17 @@
 import themeConfig from "@/theme.config";
 import { articleAgeDays } from "@/toolkit/posts/articleAgeDays";
 
-interface Props { date: Date }
+interface Props { date: Date; verifiedAt?: Date }
+const { date, verifiedAt } = Astro.props;
+const reference = verifiedAt ?? date;
 const config = themeConfig.articleAgeWarning;
-const days = config && articleAgeDays(Astro.props.date, config.maxAgeDays ?? 180);
-const message = config?.message ?? "这篇文章发布较早，内容可能已过时，请结合当前情况判断。";
+const days = config && articleAgeDays(reference, config.maxAgeDays ?? 180);
+const message = config?.message ?? "文中的信息可能已过时，请结合当前情况判断。";
 ---
 {config && (
   <aside class="article-age-warning" hidden={days == null} data-pagefind-ignore
-    data-date={Astro.props.date.toISOString()} data-limit={config.maxAgeDays ?? 180}>
-    <span>⚠️ {message}（发布于 <span data-age>{days}</span> 天前）</span>
+    data-date={reference.toISOString()} data-limit={config.maxAgeDays ?? 180}>
+    <span>⚠️ {message}（{verifiedAt ? "复验于" : "发布于"} <span data-age>{days}</span> 天前）</span>
   </aside>
 )}
 <script>

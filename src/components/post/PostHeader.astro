@@ -7,11 +7,12 @@ interface Props {
   title: string;
   date: Date;
   updated?: Date;
+  verifiedAt?: Date;
   wordCount?: number;
   readingTime?: number;
 }
 
-const { title, date, wordCount, readingTime } = Astro.props;
+const { title, date, updated, verifiedAt, wordCount, readingTime } = Astro.props;
 
 const fullDate = formatContentDate(date, currentLocale, {
   year: "numeric", month: "2-digit", day: "2-digit",
@@ -57,5 +58,21 @@ const estimatedReadingTime = readingTime ?? (wordCount == null ? 1 : calculateRe
       <span class="text">{t("post.readingTime")} </span>
       <span>{estimatedReadingTime} {t("post.minutes")}</span>
     </span>
+    {updated && (
+      <span class="item">
+        <i class="ic i-ri-edit-line" aria-hidden="true" />
+        {t("post.updatedAt")} <time itemprop="dateModified" datetime={updated.toISOString()}>
+          {formatContentDate(updated, currentLocale)}
+        </time>
+      </span>
+    )}
+    {verifiedAt && (
+      <span class="item">
+        <i class="ic i-ri-calendar-check-line" aria-hidden="true" />
+        {t("post.verifiedAt")} <time datetime={verifiedAt.toISOString()}>
+          {formatContentDate(verifiedAt, currentLocale)}
+        </time>
+      </span>
+    )}
   </div>
 </header>

@@ -20,6 +20,7 @@
     "noContent": "記事はまだありません",
     "publishedAt": "公開日",
     "createdAt": "作成日",
+    "verifiedAt": "再確認日",
     "updatedAt": "更新日",
     "previousPost": "前の記事",
     "nextPost": "次の記事",

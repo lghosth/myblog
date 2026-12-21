@@ -34,6 +34,7 @@ function SidebarSocial(props: SidebarSocialProps) {
               link ? (
                 <a
                   href={link.url}
+                  aria-label={name}
                   title={link.url}
                   class={`item ${name}`}
                   target="_blank"

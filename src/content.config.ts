@@ -14,6 +14,8 @@ const posts = defineCollection({
           message: "Invalid date format",
         }),
         updated: z.coerce.date().optional(),
+        // 仅在实际复验文章内容后手动填写，不从修订或构建日期推断。
+        verifiedAt: z.coerce.date().optional(),
         tags: z.array(z.string()).nullable().optional(),
         categories: z.preprocess(
           (categories) =>

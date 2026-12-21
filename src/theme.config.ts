@@ -142,6 +142,10 @@ export default defineConfig({
     author: "Charol",
     description: "这里记录AI使用、工作流分享和一些折腾过程。",
     social: {
+      github: {
+        url: "https://github.com/lghosth",
+        icon: "i-ri-github-fill",
+      },
       rss: {
         url: "/rss.xml",
         icon: "i-ri-rss-line",

@@ -1,5 +1,6 @@
 import { strict as assert } from "node:assert";
 import { existsSync, globSync, readFileSync } from "node:fs";
+import sharp from "sharp";
 import { JSDOM } from "jsdom";
 
 const pages = globSync("**/index.html", { cwd: "dist" });
@@ -8,6 +9,12 @@ const sitemap = globSync("dist/sitemap-[0-9]*.xml")
   .map((file) => readFileSync(file, "utf8"))
   .join("");
 assert.ok(sitemap);
+const missing = JSDOM.fragment(readFileSync("dist/404.html", "utf8"));
+assert.ok(missing.querySelector('meta[name="robots"][content*="noindex"]'));
+assert.ok(missing.querySelector('[data-pagefind-ignore="all"]'));
+assert.ok(!missing.querySelector("[data-pagefind-body]"));
+assert.doesNotMatch(sitemap, /<loc>[^<]*\/404(?:\.html|\/)?<\/loc>/);
+const images = new Set();
 for (const page of pages) {
   const html = readFileSync("dist/" + page, "utf8");
   for (const [asset] of html.matchAll(/\/_astro\/[\w.-]+\.(?:avif|webp|woff2|css|js)\b/g)) {
@@ -32,6 +39,24 @@ for (const page of pages) {
   one('meta[property="og:title"]', "content");
   assert.ok(!html.includes("charol@example.com"), page);
   const hidden = !!head.querySelector('meta[name="robots"][content*="noindex"]');
+  if (page.startsWith("posts/") && !hidden) {
+    const image = new URL(one('meta[property="og:image"]', "content"));
+    assert.equal(image.origin, new URL(url).origin, page);
+    const path = decodeURIComponent(image.pathname).slice(1);
+    assert.equal(path, page.replace(/^posts\//, "og/").replace(/\/index\.html$/, ".jpg"));
+    assert.ok(!images.has(path), page);
+    images.add(path);
+  } else if (hidden) {
+    assert.ok(!head.querySelector('meta[property="og:image"]'), page);
+    assert.ok(!html.includes("github.com/lghosth/myblog/issues/new"), page);
+  }
   assert.equal(decodeURI(sitemap).includes("<loc>" + decodeURI(url) + "</loc>"), !hidden, page);
 }
-console.log("已校验页面元数据和站点地图", pages.length);
+await Promise.all(
+  [...images].map(async (path) => {
+    const { width, height, format } = await sharp("dist/" + path).metadata();
+    assert.deepEqual([width, height, format], [1200, 630, "jpeg"], path);
+  }),
+);
+assert.deepEqual(new Set(globSync("og/**/*.jpg", { cwd: "dist" })), images);
+console.log("已校验 404、页面元数据和站点地图", pages.length, "分享图", images.size);

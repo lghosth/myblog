@@ -38,7 +38,11 @@ try {
     const path = join(root, "src/posts", fixture);
     const text = readFileSync(path, "utf8");
     assert.match(text, /^draft: true\r?$/m);
-    writeFileSync(path, text.replace(/^draft: true/m, "draft: false"));
+    const metadata =
+      fixture === "hello-world.md"
+        ? "draft: false\nupdated: 2026-01-10\nverifiedAt: 2026-02-01T03:00:00+08:00"
+        : "draft: false";
+    writeFileSync(path, text.replace(/^draft: true/m, metadata));
   }
   for (let i = 1; i <= 10; i++) {
     writeFileSync(

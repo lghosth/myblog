@@ -1,12 +1,9 @@
 ---
-import { formatContentDate, isoContentDate } from "@/toolkit/posts/contentDate";
-import { currentLocale, t } from "@/i18n";
+import { t } from "@/i18n";
 import type { LicenseType } from "@/toolkit/themeConfig";
 import themeConfig from "@/theme.config";
 
 interface Props {
-  date: Date;
-  updated?: Date;
   permalink: string;
   title: string;
   author?: string;
@@ -21,8 +18,6 @@ interface Props {
 }
 
 const {
-  date,
-  updated,
   permalink,
   title,
   author = "Author",
@@ -77,32 +72,11 @@ function getLicenseInfo(licenseType: LicenseType) {
   return licenseMap[licenseType];
 }
 
-const hasUpdated = updated && isoContentDate(date) !== isoContentDate(updated);
 const licenseInfo = getLicenseInfo(license);
 const isNoReprint = license === "NOREPRINT";
 ---
 
 <footer data-pagefind-ignore>
-  {
-    hasUpdated && (
-      <div class="meta">
-        <span class="item">
-          <span class="icon">
-            <i class="ic i-ri-calendar-check-line" />
-          </span>
-          <span class="text">{t("post.updatedAt")} </span>
-          <time
-            title={`${t("post.updatedAt")}: ${formatContentDate(updated, currentLocale, {})}`}
-            itemprop="dateModified"
-            datetime={updated.toISOString()}
-          >
-            {formatContentDate(updated, currentLocale)}
-          </time>
-        </span>
-      </div>
-    )
-  }
-
   {
     showReward && rewardConfig?.enable && (
       <div class="reward">

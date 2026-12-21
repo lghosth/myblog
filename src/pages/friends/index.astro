@@ -1,4 +1,6 @@
 ---
+import IssueLink from "@/components/IssueLink.astro";
+import { friendIssue } from "@/toolkit/posts/issues";
 import CodeBlock from "@/components/CodeBlock";
 import "@/styles/code-block-light.css";
 import { Code } from "astro:components";
@@ -42,6 +44,7 @@ const friendsJson = JSON.stringify(friendsSnippet, null, 2);
       <h3>友链规则</h3>
       <div class="friend-rules-content">
         <FriendRules />
+        <IssueLink href={friendIssue()}>申请友链</IssueLink>
       </div>
     </section>
     <section class="friend-section friend-snippet">

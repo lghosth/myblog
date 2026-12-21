@@ -1,0 +1,68 @@
+---
+import Layout from "@/layouts/Layout.astro";
+---
+
+<Layout pageTitle="404 · 页面未找到" description="这个地址没有对应的页面，可以返回首页或浏览文章归档。">
+  <meta slot="head" name="robots" content="noindex, follow" />
+  <section class="wrap missing-page" data-pagefind-ignore="all">
+    <i class="i-ri-compass-3-line" aria-hidden="true"></i>
+    <h2>从这里继续阅读</h2>
+    <p>链接可能已失效，也可能是地址拼错了。</p>
+    <nav aria-label="页面未找到">
+      <a href="/"><i class="i-ri-home-line" aria-hidden="true"></i>返回首页</a>
+      <a href="/archives/"><i class="i-ri-archive-line" aria-hidden="true"></i>浏览归档</a>
+    </nav>
+  </section>
+</Layout>
+
+<style>
+  .missing-page {
+    padding: clamp(2rem, 6vw, 5rem) 1rem;
+    text-align: center;
+    color: var(--grey-7);
+  }
+
+  .missing-page > i {
+    display: inline-block;
+    color: var(--color-pink);
+    font-size: 3.5rem;
+    transform: rotate(-15deg);
+  }
+
+  .missing-page h2 {
+    margin: .75rem 0 .3rem;
+    font-size: 1.5rem;
+  }
+
+  .missing-page p {
+    color: var(--grey-6);
+    margin: 0 0 1.5rem;
+  }
+
+  .missing-page nav {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: .75rem;
+  }
+
+  .missing-page a {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .65rem 1rem;
+    border-radius: 2rem;
+    border: 1px solid var(--grey-4);
+  }
+
+  .missing-page a:first-child {
+    background: var(--grey-7);
+    color: var(--grey-0);
+    border-color: transparent;
+  }
+
+  .missing-page a:is(:hover, :focus-visible) {
+    outline: 2px solid var(--color-pink);
+    outline-offset: 3px;
+  }
+</style>
