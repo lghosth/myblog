@@ -1,5 +1,7 @@
 const demos = {
   tmux: () => import("./TmuxDemo"),
+  "goal-tokens": () => import("./GoalTokensDemo"),
+  "kettu-sessions": () => import("./KettuStatsDemo"),
 };
 export type DemoName = keyof typeof demos;
 

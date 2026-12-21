@@ -37,7 +37,9 @@ test("同一篇文章的日期、字数和阅读时长在首页与详情一致 @
   const url = await card.locator("h3 a").getAttribute("href");
   await page.goto(url!);
   await expect(page.locator("#brand time")).toHaveText(day);
-  await expect(page.locator("article.post header time")).toHaveText(day.replaceAll("-", "/"));
+  await expect(page.locator('article.post header time[itemprop~="datePublished"]')).toHaveText(
+    day.replaceAll("-", "/"),
+  );
   expect(await readArticleStats(page.locator("#brand .meta"))).toEqual([words, minutes]);
   expect(await readArticleStats(page.locator("article.post header .meta"))).toEqual([
     words,

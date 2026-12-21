@@ -1,0 +1,225 @@
+/* 统一使用 wf-chart- 前缀避免与 UnoCSS 工具类冲突 */
+.wf-chart-box {
+  --wf-codex: #2563eb;
+  --wf-antigravity: #db2777;
+  --wf-pi: #0d9488;
+  --wf-opencode: #d97706;
+  --wf-deepseek: #64748b;
+  --wf-warn: #e11d48;
+  --wf-grid: var(--grey-3, #d4d4d8);
+  padding: 1rem;
+  border-radius: 0.7rem;
+  background: var(--grey-2, #f4f4f5);
+  color: var(--grey-7, #27272a);
+  font-size: 0.92rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.wf-chart-intro {
+  margin: 0 0 0.75rem;
+  color: var(--grey-6, #52525b);
+  font-size: 0.875rem;
+}
+
+.wf-chart-tabs,
+.wf-chart-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 0.75rem;
+}
+
+.wf-chart-box button {
+  appearance: none;
+  font: inherit;
+  font-size: 0.875rem;
+  color: inherit;
+  background: var(--grey-1, #fafafa);
+  border: 1px solid var(--grey-4, #a1a1aa);
+  border-radius: 0.45rem;
+  padding: 0.35rem 0.65rem;
+  cursor: pointer;
+}
+
+.wf-chart-box button:focus-visible {
+  outline: 2px solid var(--color-pink, #db2777);
+  outline-offset: 2px;
+}
+
+.wf-chart-box button[aria-pressed="true"] {
+  border-color: var(--wf-antigravity);
+  background: var(--color-red-a1, rgba(219, 39, 119, 0.12));
+  font-weight: 600;
+}
+
+.wf-chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 17rem;
+  overflow: visible;
+  margin-block: 0.4rem 0.6rem;
+}
+
+.wf-chart-gridline {
+  stroke: var(--wf-grid);
+  stroke-width: 1;
+}
+
+.wf-chart-refline {
+  stroke: var(--wf-pi);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.wf-chart-line {
+  fill: none;
+  stroke: var(--wf-codex);
+  stroke-width: 2.5;
+}
+
+.wf-chart-point {
+  fill: var(--wf-codex);
+  stroke: var(--grey-1, #fff);
+  stroke-width: 2;
+}
+
+.wf-chart-point-compacted {
+  fill: var(--wf-warn);
+  stroke: var(--grey-1, #fff);
+  stroke-width: 2;
+}
+
+.wf-chart-bar-hit {
+  fill: transparent;
+}
+
+.wf-chart-bar-hit-active {
+  fill: var(--color-red-a1, rgba(219, 39, 119, 0.12));
+}
+
+.wf-chart-bar-total {
+  fill: var(--wf-codex);
+}
+
+.wf-chart-bar-child {
+  fill: var(--wf-antigravity);
+}
+
+.wf-chart-axis-text {
+  fill: var(--grey-6, #52525b);
+  font-size: 11px;
+}
+
+.wf-chart-node-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.wf-chart-detail {
+  margin-top: 0.65rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 0.5rem;
+  background: var(--grey-1, #fafafa);
+  border: 1px solid var(--grey-3, #d4d4d8);
+  font-size: 0.875rem;
+}
+
+.wf-chart-detail strong {
+  display: block;
+  margin-bottom: 0.15rem;
+}
+
+.wf-chart-bars {
+  display: grid;
+  gap: 0.5rem;
+  margin-block: 0.4rem;
+}
+
+.wf-chart-bar-row {
+  display: grid;
+  grid-template-columns: minmax(5.2rem, 7.2rem) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  text-align: left;
+  padding: 0.4rem 0.55rem;
+}
+
+.wf-chart-track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 1rem;
+  border-radius: 999px;
+  background: var(--grey-3, #e4e4e7);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.wf-chart-fill {
+  display: block;
+  height: 100%;
+  min-width: 0;
+}
+
+.wf-chart-timeline-row {
+  display: grid;
+  grid-template-columns: minmax(6.5rem, 9.5rem) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  text-align: left;
+  padding: 0.4rem 0.55rem;
+}
+
+.wf-chart-gantt-track {
+  position: relative;
+  height: 1.05rem;
+  border-radius: 0.3rem;
+  background: var(--grey-3, #e4e4e7);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.wf-chart-gantt-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 0.3rem;
+}
+
+.wf-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin-top: 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--grey-6, #52525b);
+}
+
+.wf-chart-dot {
+  display: inline-block;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 999px;
+  margin-right: 0.25rem;
+  vertical-align: -1px;
+}
+
+@media (max-width: 480px) {
+  .wf-chart-box {
+    padding: 0.75rem;
+  }
+  .wf-chart-bar-row,
+  .wf-chart-timeline-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .wf-chart-track,
+  .wf-chart-gantt-track {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+}
