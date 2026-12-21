@@ -1,0 +1,19 @@
+---
+import { getCollection } from "astro:content";
+import { topics } from "@/content/reading";
+import ReadingLayout from "@/layouts/ReadingLayout.astro";
+import { buildSeries, publicSources } from "@/toolkit/posts/reading";
+
+const series = buildSeries(publicSources(await getCollection("posts")), topics);
+---
+
+<ReadingLayout pageTitle="专题目录" description="按系列阅读，从第一篇开始，也可以直接选一篇。">
+  {series.map(topic => (
+    <a class="reading-card" href={topic.href}>
+      <h2>{topic.title}<i class="i-ri-arrow-right-line" aria-hidden="true"></i></h2>
+      <p>{topic.description}</p>
+      <small>共 {topic.posts.length} 篇</small>
+    </a>
+  ))}
+  {!series.length && <p>暂无公开系列。</p>}
+</ReadingLayout>

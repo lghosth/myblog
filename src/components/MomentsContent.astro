@@ -1,12 +1,12 @@
 ---
-import type { CollectionEntry } from "astro:content";
+import type { TimelineItem } from "./MomentCard.astro";
 import ImageZoom from "./ImageZoom";
 import "@/styles/image-zoom.css";
 import MomentCard from "./MomentCard.astro";
 import { t } from "@/i18n";
 
 interface Props {
-  moments: CollectionEntry<"moments">[];
+  moments: TimelineItem[];
 }
 
 const { moments } = Astro.props;

@@ -1,0 +1,98 @@
+---
+import Layout from "./Layout.astro";
+
+interface Props {
+  pageTitle: string;
+  description: string;
+}
+
+const { pageTitle, description } = Astro.props;
+const links = [
+  ["/series/", "专题目录"],
+  ["/til/", "TIL 短笔记"],
+  ["/projects/", "项目"],
+  ["/uses/", "Uses 工具"],
+];
+---
+
+<Layout pageTitle={pageTitle} description={description}>
+  <div class="wrap reading-page">
+    <nav aria-label="专题与工具">
+      {links.map(([href, label]) => (
+        <a href={href} aria-current={Astro.url.pathname === href ? "page" : undefined}>{label}</a>
+      ))}
+    </nav>
+    <p class="reading-intro">{description}</p>
+    <slot />
+  </div>
+</Layout>
+
+<style>
+  .reading-page {
+    color: var(--grey-7);
+    overflow-wrap: anywhere;
+    line-height: 1.8;
+  }
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem;
+    padding-bottom: .7rem;
+    border-bottom: 1px solid var(--grey-3);
+  }
+  nav a {
+    padding: .45rem .85rem;
+    font-weight: bold;
+    border-radius: 1.5rem;
+  }
+  nav a[aria-current], nav a:hover {
+    background: var(--color-pink-light);
+  }
+  .reading-intro {
+    margin: 1.5rem .5rem;
+    color: var(--grey-6);
+  }
+  .reading-page :global(a:focus-visible) {
+    outline: 2px solid var(--color-pink);
+    outline-offset: 3px;
+  }
+  .reading-page :global(.reading-card) {
+    display: block;
+    padding: clamp(1rem, 3vw, 1.6rem);
+    margin-bottom: 1rem;
+    background: var(--grey-0);
+    border-radius: .9rem;
+    box-shadow: var(--shadow-card-soft);
+  }
+  .reading-page :global(.reading-card h2) {
+    margin: 0;
+    font-size: 1.2rem;
+    line-height: 1.5;
+  }
+  .reading-page :global(.reading-card p) {
+    margin-block: .55rem;
+  }
+  .reading-page :global(.reading-card small) {
+    display: block;
+    color: var(--grey-6);
+    font-size: .9rem;
+  }
+  .reading-page :global(.reading-card i) {
+    display: inline-block;
+    margin-inline-start: .4rem;
+    color: var(--color-pink);
+    vertical-align: middle;
+  }
+  .reading-page :global(a.reading-card:hover) {
+    box-shadow: var(--shadow-card-soft-hover);
+  }
+  .reading-page :global(.reading-source) {
+    text-decoration: underline;
+    text-decoration-color: var(--color-pink);
+    text-underline-offset: .25em;
+  }
+  @media (max-width: 480px) {
+    nav { gap: .1rem; justify-content: space-around; }
+    nav a { font-size: .9rem; padding: .5rem .35rem; }
+  }
+</style>

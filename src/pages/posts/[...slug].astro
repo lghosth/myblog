@@ -12,6 +12,10 @@ import AiSummaryCard from "@/components/post/AiSummaryCard.astro";
 import AiSimilarPosts from "@/components/post/AiSimilarPosts.astro";
 import { articleStats } from "@/toolkit/posts/calculateStats";
 import { postRecommendations } from "@/toolkit/posts/postRecommendations";
+import ReadingLinks from "@/components/post/ReadingLinks.astro";
+import { topics } from "@/content/reading";
+import { buildBacklinks } from "@/toolkit/posts/backlinks";
+import { buildSeries, publicSources, seriesPosition, type ReadingSource } from "@/toolkit/posts/reading";
 import PostNav from "@/components/post/PostNav.astro";
 import PostShare from "@/components/post/PostShare";
 import { resolveExcerpt } from "@/toolkit/posts/excerpt";
@@ -50,21 +54,25 @@ export async function getStaticPaths() {
 
   const ai = themeConfig.aiContent;
   const recommend = ai?.aiRecommend;
-  const publicSlugs = new Set(sortedPosts.filter(p => !p.data.encrypted).map(p => p.id));
+  const sources = publicSources(sortedPosts);
+  const publicSlugs = new Set(sources.keys());
+  const series = buildSeries(sources, topics);
+  const publicPosts = sortedPosts.filter(p => publicSlugs.has(p.id));
+  const positions = new Map(publicPosts.map((p, index) => [p.id, index]));
 
   const container = await createPostContentContainer();
 
-  return Promise.all(
-    sortedPosts.map(async (post, index) => {
-      const prevPost = index > 0 ? sortedPosts[index - 1] : undefined;
-      const nextPost =
-        index < sortedPosts.length - 1 ? sortedPosts[index + 1] : undefined;
+  const pages = await Promise.all(
+    sortedPosts.map(async (post) => {
+      const index = positions.get(post.id);
+      const prevPost = index === undefined ? undefined : publicPosts[index - 1];
+      const nextPost = index === undefined ? undefined : publicPosts[index + 1];
 
       // Get related posts from the same category
       const categories = post.data.categories || [];
       const relatedPosts =
         categories.length > 0
-          ? sortedPosts
+          ? publicPosts
               .filter(
                 (p) =>
                   p.id !== post.id &&
@@ -154,9 +162,22 @@ export async function getStaticPaths() {
       };
     }),
   );
+
+  const bodies = new Map(pages.map(({ props }) => [props.post.id, props.renderedContentHtml ?? ""]));
+  const backlinks = buildBacklinks(sources, bodies, import.meta.env.SITE);
+  return pages.map(({ params, props }) => ({
+    params,
+    props: {
+      ...props,
+      series: seriesPosition(series, params.slug),
+      backlinks: backlinks.get(params.slug) ?? [],
+    },
+  }));
 }
 
 interface Props {
+  series: ReturnType<typeof seriesPosition>;
+  backlinks: ReadingSource[];
   post: import("astro:content").CollectionEntry<"posts">;
   prevPost?: {
     title: string;
@@ -186,6 +207,8 @@ interface Props {
 
 const {
   post,
+  series,
+  backlinks,
   prevPost,
   nextPost,
   relatedPosts,
@@ -356,7 +379,10 @@ const postMeta = {
         </div>
 
         {!isEncrypted && (
-          <IssueLink href={correctionIssue(post.data.title, permalink)}>文章纠错</IssueLink>
+          <>
+            <ReadingLinks series={series} backlinks={backlinks} />
+            <IssueLink href={correctionIssue(post.data.title, permalink)}>文章纠错</IssueLink>
+          </>
         )}
 
         <PostFooter

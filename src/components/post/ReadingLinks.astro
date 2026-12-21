@@ -1,0 +1,71 @@
+---
+import type { ReadingSource, seriesPosition } from "@/toolkit/posts/reading";
+
+interface Props {
+  series: ReturnType<typeof seriesPosition>;
+  backlinks: ReadingSource[];
+}
+
+const { series, backlinks } = Astro.props;
+---
+
+{series && (
+  <nav class="reading-series" aria-label="系列导航" data-pagefind-ignore>
+    <div class="reading-position">
+      <a href={series.href}><i class="i-ri-book-open-line" aria-hidden="true"></i>{series.title} · 系列目录</a>
+      <span>第 {series.position} 篇 / 共 {series.total} 篇</span>
+    </div>
+    {series.previous && <a href={series.previous.href}><strong>系列上一篇</strong>{series.previous.title}</a>}
+    {series.next && <a href={series.next.href}><strong>系列下一篇</strong>{series.next.title}</a>}
+  </nav>
+)}
+{backlinks.length > 0 && (
+  <section class="reading-backlinks" aria-label="引用本文的文章" data-pagefind-ignore>
+    <h2>引用本文的文章</h2>
+    {backlinks.map(source => <a href={source.href}>{source.title}</a>)}
+  </section>
+)}
+
+<style>
+  .reading-series, .reading-backlinks {
+    margin-block: 1.2rem;
+    line-height: 1.75;
+    overflow-wrap: anywhere;
+  }
+  .reading-series {
+    padding: 1rem 1.25rem;
+    border-radius: .75rem;
+    background: var(--grey-2);
+    border-inline-start: .22rem solid var(--color-pink);
+  }
+  .reading-position {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .25rem 1rem;
+    margin-bottom: .4rem;
+    font-weight: bold;
+  }
+  .reading-position span, strong {
+    font-size: .9rem;
+    color: var(--grey-6);
+    font-weight: normal;
+  }
+  strong, i {
+    margin-inline-end: .55rem;
+    display: inline-block;
+  }
+  .reading-backlinks h2 {
+    font-size: 1rem;
+    margin: 0;
+  }
+  .reading-backlinks a {
+    display: block;
+    padding-block: .25rem;
+  }
+  a:is(:hover, :focus-visible) {
+    text-decoration: underline;
+    text-underline-offset: .2em;
+  }
+</style>

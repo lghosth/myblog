@@ -1,0 +1,26 @@
+---
+import { getCollection } from "astro:content";
+import { projects, tools } from "@/content/reading";
+import { publicSources, sourcedItems } from "@/toolkit/posts/reading";
+
+interface Props {
+  kind: "projects" | "tools";
+}
+
+const isProject = Astro.props.kind === "projects";
+const resources = sourcedItems(publicSources(await getCollection("posts")), isProject ? projects : tools);
+---
+
+{resources.map(({ name, description, source }) => (
+  <article class="reading-card">
+    <h2>
+      {isProject ? (
+        <a href={`https://github.com/lghosth/${name}`} target="_blank" rel="noopener noreferrer">
+          {name}<i class="i-ri-external-link-line" aria-hidden="true"></i>
+        </a>
+      ) : name}
+    </h2>
+    <p>{description}</p>
+    <small>出处 · <a class="reading-source" href={source.href}>{source.title}</a></small>
+  </article>
+))}

@@ -91,8 +91,23 @@
 }
 
 @media (max-width: 1023px) {
+  /* 菜单在抽屉剩余高度内滚动，避免底部快捷按钮覆盖链接。 */
   #sidebar > .inner {
     width: 100%;
+    height: calc(100% - 3.5rem);
+    flex-flow: column nowrap;
+    justify-content: flex-start;
+    align-items: center;
+  }
+
+  #sidebar .panels {
+    flex: 1;
+    min-height: 0;
+    padding-bottom: 0;
+  }
+
+  #sidebar .panels:first-child {
+    padding-top: 0;
   }
 
   .panels > .inner {

@@ -1,0 +1,35 @@
+---
+import { getCollection } from "astro:content";
+import { topics } from "@/content/reading";
+import ReadingLayout from "@/layouts/ReadingLayout.astro";
+import { buildSeries, publicSources } from "@/toolkit/posts/reading";
+import { isoContentDate } from "@/toolkit/posts/contentDate";
+
+export async function getStaticPaths() {
+  const series = buildSeries(publicSources(await getCollection("posts")), topics);
+  return series.map(topic => ({ params: { slug: topic.slug }, props: { topic } }));
+}
+
+interface Props {
+  topic: ReturnType<typeof buildSeries>[number];
+}
+const { topic } = Astro.props;
+---
+
+<ReadingLayout pageTitle={topic.title} description={topic.description}>
+  <ol aria-label="系列文章">
+    {topic.posts.map((post, index) => (
+      <li>
+        <a class="reading-card" href={post.href}>
+          <small>第 {index + 1} 篇 · <time datetime={isoContentDate(post.date)}>{isoContentDate(post.date)}</time></small>
+          <h2>{post.title}<i class="i-ri-arrow-right-line" aria-hidden="true"></i></h2>
+        </a>
+      </li>
+    ))}
+  </ol>
+</ReadingLayout>
+
+<style>
+  ol { padding: 0; margin: 0; list-style: none; }
+  small { margin-bottom: .35rem; }
+</style>

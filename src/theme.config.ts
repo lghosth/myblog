@@ -112,6 +112,11 @@ export default defineConfig({
       },
     },
     {
+      href: "/series/",
+      text: "专题",
+      icon: "i-ri-book-open-line",
+    },
+    {
       href: "/moments/",
       text: "动态",
       icon: "i-ri-chat-quote-line",

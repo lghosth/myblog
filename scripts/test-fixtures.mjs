@@ -1,6 +1,14 @@
 import { strict as assert } from "node:assert";
 import { execFileSync, spawnSync } from "node:child_process";
-import { cpSync, globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  cpSync,
+  globSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -44,6 +52,13 @@ try {
         : "draft: false";
     writeFileSync(path, text.replace(/^draft: true/m, metadata));
   }
+  // 仅在隔离副本中让草稿和加密正文引用系列首篇，验证它们不会成为公开反链。
+  for (const fixture of ["encrypted-test.md", "sticky-example.md"]) {
+    appendFileSync(
+      join(root, "src/posts", fixture),
+      "\n\n[PrivateLinkCanary](/posts/ai-coding-workflow-terminal-tmux/)\n",
+    );
+  }
   for (let i = 1; i <= 10; i++) {
     writeFileSync(
       join(root, "src/moments", "sample-" + i + ".md"),
@@ -72,7 +87,7 @@ try {
   for (const file of globSync("dist/**/*.{html,xml}", { cwd: root })) {
     assert.doesNotMatch(
       readFileSync(join(root, file), "utf8"),
-      /PrivateMomentCanary|InvalidPostCanary|这是一篇加密文章的测试内容/,
+      /PrivateMomentCanary|PrivateLinkCanary|InvalidPostCanary|这是一篇加密文章的测试内容/,
       file,
     );
   }

@@ -1,0 +1,16 @@
+---
+import { getCollection } from "astro:content";
+import MomentsContent from "@/components/MomentsContent.astro";
+import { notes } from "@/content/reading";
+import ReadingLayout from "@/layouts/ReadingLayout.astro";
+import { publicSources, sourcedItems } from "@/toolkit/posts/reading";
+
+const moments = sourcedItems(publicSources(await getCollection("posts")), notes)
+  .toSorted((a, b) => b.source.date.getTime() - a.source.date.getTime())
+  .map(({ title, text, source }) => ({ data: { date: source.date }, body: text, title, source }));
+---
+
+<ReadingLayout pageTitle="TIL 短笔记" description="从文章里摘出的实用技巧，按原文发布日期排列。">
+  <MomentsContent moments={moments} />
+  <a class="reading-source" href="/moments/">查看日常动态</a>
+</ReadingLayout>

@@ -1,11 +1,17 @@
 ---
 import { resolveImageSrc } from "@/toolkit/images/imageSource";
-import { formatContentDate } from "@/toolkit/posts/contentDate";
+import { formatContentDate, isoContentDate } from "@/toolkit/posts/contentDate";
 import type { CollectionEntry } from "astro:content";
+import type { ReadingSource } from "@/toolkit/posts/reading";
 import { currentLocale, t } from "@/i18n";
 
+export type TimelineItem = Pick<CollectionEntry<"moments">, "data" | "body"> & {
+  title?: string;
+  source?: ReadingSource;
+};
+
 interface Props {
-  moment: CollectionEntry<"moments">;
+  moment: TimelineItem;
 }
 
 const { moment } = Astro.props;
@@ -34,12 +40,20 @@ const content = moment.body || "";
   <div class="moment-header">
     <span class="moment-date text-grey-5">
       <i class="i-ri-calendar-line"></i>
-      {formatDate(moment.data.date)}
+      {moment.source ? (
+        <time datetime={isoContentDate(moment.data.date)}>原文发布于 {isoContentDate(moment.data.date)}</time>
+      ) : formatDate(moment.data.date)}
     </span>
   </div>
 
   <div class="moment-content text-color">
-    {content && <div class="moment-text" set:html={content} />}
+    {moment.source ? (
+      <>
+        <h2 class="moment-title">{moment.title}</h2>
+        <p class="moment-text">{content}</p>
+        <a class="reading-source" href={moment.source.href}>原文 · {moment.source.title}</a>
+      </>
+    ) : content && <div class="moment-text" set:html={content} />}
 
     {
       images.length > 0 && (
@@ -117,6 +131,11 @@ const content = moment.body || "";
 
   .moment-date i {
     font-size: 0.75rem;
+  }
+
+  .moment-title {
+    margin: 0;
+    font-size: 1.2rem;
   }
 
   .moment-text {

@@ -18,7 +18,7 @@
     "test": "pnpm run test:unit && node --test scripts/publish-images.test.mjs",
     "check:site": "node scripts/check-site.mjs",
     "e2e": "node scripts/test-fixtures.mjs",
-    "e2e:production": "playwright test --workers=3 critical/feed.spec.ts regression/content-stats.spec.ts regression/local-features.spec.ts regression/reader.spec.ts regression/search-panel.spec.ts regression/theme-and-shortcut.spec.ts regression/three-column-layout.spec.ts",
+    "e2e:production": "playwright test --workers=3 critical/feed.spec.ts regression/content-stats.spec.ts regression/local-features.spec.ts regression/reader.spec.ts regression/reading.spec.ts regression/search-panel.spec.ts regression/theme-and-shortcut.spec.ts regression/three-column-layout.spec.ts",
     "test:unit": "vitest run src",
     "e2e:smoke": "node scripts/test-fixtures.mjs --grep @smoke",
     "e2e:critical": "node scripts/test-fixtures.mjs --grep @critical",

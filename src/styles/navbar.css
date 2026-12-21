@@ -40,6 +40,15 @@
   display: block;
 }
 
+@media (max-width: 380px) {
+  #nav .menu-title {
+    padding-inline: 0;
+    font-size: 0.875rem;
+    letter-spacing: normal;
+    white-space: nowrap;
+  }
+}
+
 .desktop-only {
   display: none;
 }
