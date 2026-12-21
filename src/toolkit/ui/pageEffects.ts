@@ -47,6 +47,7 @@ const firework = themeConfig.mouseFirework;
 if (firework) {
   const { count = 30, radius = 16, colors = [] } = firework;
   window.addEventListener("click", ({ clientX, clientY }) => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     if (!colors.length || count <= 0) return;
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d");
