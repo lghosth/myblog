@@ -8,6 +8,7 @@ export const topics = [
     title: "AI 编程工作流",
     description:
       "先让 tmux 的窗口标签显示每个 AI 会话的状态，再用 pi 扩展和 herdr 管理多个智能体。",
+    // ai-coding-workflow-long-horizon-acp 当前为 draft，发布后再加入 ids。
     ids: [terminal, extensions],
   },
 ];
