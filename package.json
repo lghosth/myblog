@@ -26,6 +26,7 @@
     "changelog": "git-cliff -o CHANGELOG.md",
     "config:deploy": "node scripts/generate-deploy-configs.mjs",
     "config:deploy:check": "node scripts/generate-deploy-configs.mjs --check",
+    "reading:prepare": "jiti scripts/prepare-reading.ts",
     "images:publish": "node --experimental-strip-types scripts/publish-images.ts"
   },
   "dependencies": {
@@ -73,6 +74,7 @@
     "@unocss/transformer-directives": "^66.7.4",
     "css-tree": "3.2.1",
     "git-cliff": "^2.13.1",
+    "github-slugger": "2.0.0",
     "jiti": "2.7.0",
     "jsdom": "^30.0.1",
     "oxfmt": "^0.57.0",

@@ -1,21 +1,22 @@
 ---
 interface Props {
+  local?: boolean;
   summary?: string | null;
   title?: string;
   model?: string | null;
   showModel?: boolean;
 }
 
-const { summary, title = "AI 摘要", model, showModel = false } = Astro.props;
+const { local, summary, title = "AI 摘要", model, showModel = false } = Astro.props;
 
 const normalizedSummary = typeof summary === "string" ? summary.trim() : "";
 ---
 
 {
   normalizedSummary.length > 0 && (
-    <section class="ai-summary-card" aria-label="AI 摘要">
+    <section class={local ? "reading-summary" : "ai-summary-card"} aria-label={title}>
       <div class="ai-summary-card__title">
-        <span aria-hidden="true">🤖</span>
+        {!local && <span aria-hidden="true">🤖</span>}
         <span>{title}</span>
       </div>
 
@@ -31,7 +32,7 @@ const normalizedSummary = typeof summary === "string" ? summary.trim() : "";
 }
 
 <style>
-  .ai-summary-card {
+  .reading-summary, .ai-summary-card {
     margin-top: 1rem;
     margin-bottom: 1rem;
     padding: 0.875rem 1rem;

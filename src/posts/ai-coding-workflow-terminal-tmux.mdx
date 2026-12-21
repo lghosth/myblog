@@ -14,7 +14,28 @@ tags:
 categories:
   - 工作流
 draft: false
+summary: "同时运行几个 AI 会话时，只看进程名很难知道哪个窗口在等确认。文章用 tmux 的窗口标签显示工具、仓库和状态，并解释如何定位后台面板、清理残留标签。"
+readingGuide:
+  points:
+    - 一个项目保留一个 tmux 会话，每个 AI CLI 独占一个窗口，避免分屏里的进程争用标签。
+    - 先根据 TMUX_PANE 或终端设备找到事件来源，再按 window_id 改名，切走焦点也不会改错窗口。
+    - 单轮结束时保留空闲标签。会话退出后恢复自动命名，异常中断则在切换面板时清理。
+  terms:
+    pane: 窗口里的一个终端分区。事件从面板发出，标签却属于整个窗口。
+    hook: CLI 在开始生成、请求权限或停止时触发的回调，本文用它调用改名脚本。
+    attention: 等待用户确认的状态，用两个感叹号标记。文中的 opencode 插件未使用这一档。
+  advice: 先用状态表下方的演示比较 Stop 和 SessionEnd，再对照「找准真正触发事件的面板」检查自己的脚本。
+  checklist:
+    - 在同一仓库新开窗口，确认目录继承生效。
+    - 切到其他窗口后触发一次后台请求，检查只有来源窗口的标签改变。
+    - 比较单轮结束、正常退出与强制中断后三种标签恢复行为。
+similarPosts:
+  - slug: ai-coding-workflow-pi-herdr
+    title: "用 pi 扩展和 herdr 重构 AI 编程工作流"
+    score: 0.4
 ---
+
+import TechnicalDemo from "@/components/mdx/TechnicalDemo.astro";
 
 手头同时用上编辑器插件、Codex、Claude Code 和 opencode 之后，最先乱掉的是工作台。每个工具都有一套界面、快捷键和会话习惯，来回切几趟，AI 省下来的那点时间全赔在找窗口上了。编辑器和 AI CLI 随时会换，但装它们的底座最好先固定下来。
 
@@ -118,6 +139,8 @@ Codex、Claude Code 和 opencode 一起跑起来后，我希望扫一眼底栏�
 | 权限/等待确认 | <code>!! [codex&#58;repo]</code> | <code>!! [claude&#58;repo]</code> | 不使用 |
 
 等待确认没有用 `⚠️` 这类 emoji，只写了两个感叹号 `!!`——有些终端字体下 emoji 会把 tmux 底栏行高撑大一截，切窗口时上下乱跳，不如纯字符稳当。
+
+<TechnicalDemo name="tmux" title="试一试 tmux 窗口标签" />
 
 ## tmux-ai-cli-status 的设计思路
 

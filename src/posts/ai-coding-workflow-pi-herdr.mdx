@@ -13,6 +13,25 @@ tags:
 categories:
   - 工作流
 draft: false
+summary: "tmux 标签能显示单个会话的状态，跨面板的任务还需要统一管理。作者用 pi 接入模型和自定义工具，用 herdr 汇总面板状态，再用三个扩展记录用量、巡检实验和分派任务。"
+readingGuide:
+  points:
+    - pi 把模型配置与扩展分开，切换模型时可以保留工具和命令。
+    - herdr 按面板接收状态，借助递增序号和空闲防抖减少乱序和误报。
+    - 实验进程退出后还要核对声明的产物，缺少结果文件的任务会被判为失败。
+  terms:
+    pi: 可通过 TypeScript 扩展注册事件、工具和命令的终端编程框架。
+    herdr: 负责面板存活检测、状态汇报和会话恢复的管理工具。
+    seq: 每次上报都递增的序号，便于识别迟到的旧状态。
+  advice: 从「现在的工作台结构」了解四层分工，再选用量统计、长任务监控或子任务编排中最需要的一节细读。代码经过裁剪。
+  checklist:
+    - 在受管面板中确认 HERDR_SOCKET_PATH 与 HERDR_PANE_ID 均有值。
+    - 抽查用量报告，确保只含计数、工具名等允许的元数据。
+    - 分别模拟日志停更和退出后产物缺失，核对 stalled 与 failed 的区别。
+similarPosts:
+  - slug: ai-coding-workflow-terminal-tmux
+    title: "我的 AI 编程工作流：从 IDE 到终端，再到 tmux 状态联动"
+    score: 0.4
 ---
 
 四月底写[《我的 AI 编程工作流》](/posts/ai-coding-workflow-terminal-tmux/)那会儿，我把 Codex、Claude Code 和 opencode 并排跑在 tmux 里，写了一套状态脚本把每个窗口的“忙 / 闲 / 等确认”挂到底栏标签上，先解决了状态看不见的问题。

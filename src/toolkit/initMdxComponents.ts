@@ -1,3 +1,4 @@
+import "@/components/demos/loader";
 import { langBadgeColor } from "./langBadge";
 
 const QUIZ_DATA_BOUND_KEY = "quizBound";
