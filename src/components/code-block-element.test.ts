@@ -38,7 +38,6 @@ let clipboardWriteText: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
   document.body.innerHTML = "";
-  // 折叠检测在 connectedCallback 后延迟 100ms 执行
   vi.useFakeTimers();
   registerCodeBlock({
     copy: "i",
@@ -82,7 +81,6 @@ describe("code-block 基础结构", () => {
 
   it("未超阈值时不出现折叠按钮（行数 ≤ 15）", () => {
     const host = mountCodeBlock(codeLinesHTML(15));
-    vi.advanceTimersByTime(100);
     expect(inShadowButton(host, ".collapse-btn")?.style.display).toBe("none");
   });
 });
@@ -90,7 +88,6 @@ describe("code-block 基础结构", () => {
 describe("code-block 折叠", () => {
   it("行数超过阈值自动折叠并显示按钮", () => {
     const host = mountCodeBlock(codeLinesHTML(20));
-    vi.advanceTimersByTime(100);
 
     const collapseBtn = inShadowButton(host, ".collapse-btn");
     expect(collapseBtn?.style.display).not.toBe("none");
@@ -101,7 +98,6 @@ describe("code-block 折叠", () => {
 
   it("点击折叠按钮展开/收起并同步 aria 与图标方向", () => {
     const host = mountCodeBlock(codeLinesHTML(20));
-    vi.advanceTimersByTime(100);
 
     const collapseBtn = inShadowButton(host, ".collapse-btn");
     collapseBtn?.click();
@@ -117,7 +113,6 @@ describe("code-block 折叠", () => {
 
   it("不足阈值时按钮点击不产生折叠态切换", () => {
     const host = mountCodeBlock(codeLinesHTML(5));
-    vi.advanceTimersByTime(100);
 
     inShadowButton(host, ".collapse-btn")?.click();
     expect(inShadow(host, ".content-container")?.classList.contains("collapsed")).toBe(false);
@@ -144,7 +139,6 @@ describe("code-block 复制", () => {
 
   it("剪贴板拒绝时不抛错且不标记已复制", async () => {
     clipboardWriteText.mockRejectedValueOnce(new Error("denied"));
-    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     const host = mountCodeBlock(codeLinesHTML(3));
     const copyBtn = inShadowButton(host, ".copy-btn");
@@ -155,12 +149,43 @@ describe("code-block 复制", () => {
     await Promise.resolve();
 
     expect(copyBtn?.dataset.copied).toBeUndefined();
-    expect(spy).toHaveBeenCalled();
-    spy.mockRestore();
+    expect(inShadow(host, "[role=status]")?.textContent).toContain("请手动复制");
   });
 });
 
 describe("code-block 全屏", () => {
+  it("无高亮标记的长代码全屏自动展开，退出后恢复折叠、焦点及原有滚动设置", () => {
+    const host = mountCodeBlock(`<pre>${"abc\n".repeat(16)}</pre>`);
+    const collapse = inShadowButton(host, ".collapse-btn");
+    const fullscreen = inShadowButton(host, ".fullscreen-btn");
+    expect(collapse?.getAttribute("aria-expanded")).toBe("false");
+    document.body.style.overflow = "auto";
+    fullscreen?.click();
+    expect(collapse?.getAttribute("aria-expanded")).toBe("true");
+    expect(collapse?.style.display).toBe("none");
+    mountCodeBlock(codeLinesHTML(1)).remove();
+    expect(document.body.style.overflow).toBe("hidden");
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(host.shadowRoot?.activeElement).toBe(fullscreen);
+    expect(document.body.style.overflow).toBe("auto");
+    document.body.style.overflow = "";
+    expect(collapse?.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("模态框不可用时仍能按键进入、循环焦点并退出全屏", () => {
+    const host = mountCodeBlock(codeLinesHTML(20));
+    const dialog = inShadow(host, "dialog");
+    Object.defineProperty(dialog, "showModal", { value: undefined });
+    const fullscreen = inShadowButton(host, ".fullscreen-btn");
+    fullscreen?.click();
+    expect(inShadow(host, ".fullscreen")?.getAttribute("role")).toBe("dialog");
+    inShadowButton(host, ".copy-btn")?.focus();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", shiftKey: true }));
+    expect(host.shadowRoot?.activeElement).toBe(inShadow(host, ".content-container"));
+    fullscreen?.click();
+    expect(inShadow(host, ".fullscreen")).toBeNull();
+  });
+
   it("进入全屏锁定页面滚动并更新按钮状态", () => {
     const host = mountCodeBlock(codeLinesHTML(3));
     const fullscreenBtn = inShadowButton(host, ".fullscreen-btn");
@@ -173,16 +198,14 @@ describe("code-block 全屏", () => {
     expect(document.body.style.overflow).toBe("hidden");
   });
 
-  it("点击按钮退出全屏（含 300ms 退场动画）后恢复滚动", () => {
+  it("点击按钮退出全屏后恢复滚动", () => {
     const host = mountCodeBlock(codeLinesHTML(3));
     const fullscreenBtn = inShadowButton(host, ".fullscreen-btn");
 
     fullscreenBtn?.click();
     fullscreenBtn?.click();
-    vi.advanceTimersByTime(300);
 
     expect(inShadow(host, ".codeblock")?.classList.contains("fullscreen")).toBe(false);
-    expect(inShadow(host, ".codeblock")?.classList.contains("exiting")).toBe(false);
     expect(fullscreenBtn?.getAttribute("aria-label")).toBe("Enter fullscreen");
     expect(document.body.style.overflow).toBe("");
   });
@@ -193,7 +216,6 @@ describe("code-block 全屏", () => {
 
     fullscreenBtn?.click();
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-    vi.advanceTimersByTime(300);
 
     expect(inShadow(host, ".codeblock")?.classList.contains("fullscreen")).toBe(false);
     expect(document.body.style.overflow).toBe("");
@@ -214,7 +236,7 @@ describe("code-block 全屏", () => {
     host.remove();
 
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-    expect(inShadow(host, ".codeblock")?.classList.contains("fullscreen")).toBe(true);
+    expect(inShadow(host, ".codeblock")?.classList.contains("fullscreen")).toBe(false);
     expect(document.body.style.overflow).toBe("");
   });
 });

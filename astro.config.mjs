@@ -104,10 +104,8 @@ export default defineConfig({
     format: "directory",
   },
 
-  prefetch: {
-    prefetchAll: true,
-    defaultStrategy: "hover",
-  },
+  // 仅预取经过公开性筛选的文章，见 toolkit/posts/prefetch.ts。
+  prefetch: false,
 
   integrations: [
     UnoCSS({

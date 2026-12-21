@@ -4,6 +4,7 @@ import PostSegmentItem from "./PostSegmentItem.astro";
 
 export interface PostItem {
   slug: string;
+  publicPost: boolean;
   title: string;
   url: string;
   date: Date;
@@ -27,6 +28,7 @@ const { posts = [] } = Astro.props;
     posts.map((post, index) => (
       <PostSegmentItem
         title={post.title}
+        publicPost={post.publicPost}
         url={post.url}
         date={post.date}
         excerpt={post.excerpt}

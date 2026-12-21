@@ -15,14 +15,14 @@ const { series, backlinks } = Astro.props;
       <a href={series.href}><i class="i-ri-book-open-line" aria-hidden="true"></i>{series.title} · 系列目录</a>
       <span>第 {series.position} 篇 / 共 {series.total} 篇</span>
     </div>
-    {series.previous && <a href={series.previous.href}><strong>系列上一篇</strong>{series.previous.title}</a>}
-    {series.next && <a href={series.next.href}><strong>系列下一篇</strong>{series.next.title}</a>}
+    {series.previous && <a data-prefetch-post href={series.previous.href}><strong>系列上一篇</strong>{series.previous.title}</a>}
+    {series.next && <a data-prefetch-post href={series.next.href}><strong>系列下一篇</strong>{series.next.title}</a>}
   </nav>
 )}
 {backlinks.length > 0 && (
   <section class="reading-backlinks" aria-label="引用本文的文章" data-pagefind-ignore>
     <h2>引用本文的文章</h2>
-    {backlinks.map(source => <a href={source.href}>{source.title}</a>)}
+    {backlinks.map(source => <a data-prefetch-post href={source.href}>{source.title}</a>)}
   </section>
 )}
 

@@ -67,3 +67,22 @@ test("@regression CodeBlock 支持进入全屏并可通过 Escape 退出", async
   await page.keyboard.press("Escape");
   await expect(codeBlock.getByRole("button", { name: "Enter fullscreen" })).toBeVisible();
 });
+
+test("@regression 键盘全屏展开长代码，退出后还原折叠与焦点", async ({ page }) => {
+  await page.goto(POSTS.postMigrationTest);
+  const block = page.locator("code-block").first();
+  const collapse = block.getByRole("button", { name: "Expand code" });
+  await expect(collapse).toHaveAttribute("aria-expanded", "false");
+  const enter = block.getByRole("button", { name: "Enter fullscreen" });
+  await enter.focus();
+  await page.keyboard.press("Enter");
+  const exit = block.getByRole("button", { name: "Exit fullscreen" });
+  await expect(exit).toBeFocused();
+  await expect(block.getByRole("dialog")).toBeVisible();
+  await expect(block.locator(".collapse-btn")).toBeHidden();
+  await page.keyboard.press("Shift+Tab");
+  await expect(block.getByRole("button", { name: "Copy code" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(enter).toBeFocused();
+  await expect(collapse).toHaveAttribute("aria-expanded", "false");
+});

@@ -1,3 +1,4 @@
+import { writeClipboard } from "@/toolkit/posts/share";
 import { ShadowSlotElement } from "./web-components-base";
 
 /**
@@ -13,11 +14,12 @@ class CodeBlockElement extends ShadowSlotElement {
   static icons: CodeBlockIcons | null = null;
 
   private container: HTMLElement | null = null;
-  private copied = false;
   private isCollapsed = false;
   private shouldShowCollapse = false;
   private isFullscreen = false;
-  private isExiting = false;
+  private dialog: HTMLDialogElement | null = null;
+  private savedOverflow = "";
+  private copyTimer?: number;
   private isInGroup = false;
   private isMultiTab = false;
   private isDark = false;
@@ -41,15 +43,17 @@ class CodeBlockElement extends ShadowSlotElement {
             <span class="lang-text"></span>
           </div>
           <div class="actions">
-            <button class="action-btn copy-btn" aria-label="Copy code"></button>
-            <button class="action-btn fullscreen-btn" aria-label="Enter fullscreen"></button>
+            <span class="copy-status" role="status"></span>
+            <button type="button" class="action-btn copy-btn" aria-label="Copy code"></button>
+            <button type="button" class="action-btn fullscreen-btn" aria-label="Enter fullscreen"></button>
           </div>
         </div>
         <div class="content-container">
-          <div class="content-wrapper"><slot></slot></div>
-          <button class="collapse-btn" style="display:none;" aria-label="Expand code"></button>
+          <div class="content-wrapper" id="code-content"><slot></slot></div>
+          <button type="button" class="collapse-btn" aria-controls="code-content" style="display:none;" aria-label="Expand code"></button>
         </div>
       </div>
+      <dialog aria-label="全屏代码"></dialog>
     `;
   }
 
@@ -73,32 +77,29 @@ class CodeBlockElement extends ShadowSlotElement {
   }
 
   protected override onDetach() {
-    window.removeEventListener("keydown", this.handleKeydown);
-    if (typeof document !== "undefined") {
-      document.body.style.overflow = "";
-    }
+    window.clearTimeout(this.copyTimer);
+    if (this.isFullscreen) this.exitFullscreen();
   }
 
   protected override onShadowReady() {
-    // 初始化语言标签
-    this.codeLanguage = this.getCodeLanguage();
-    if (this.langText) {
-      this.langText.textContent = this.codeLanguage;
-    }
-
-    // 检测是否处于 code-group（tabs 容器）内
     this.detectCodeGroup();
+    this.onSlotChange();
+  }
 
-    // 延迟检查代码行数（确保内容已完全渲染）
-    setTimeout(() => this.checkCodeLength(), 100);
-
-    // ESC 退出全屏
-    window.addEventListener("keydown", this.handleKeydown);
+  protected override onSlotChange() {
+    this.codeLanguage = this.getCodeLanguage();
+    if (this.langText) this.langText.textContent = this.codeLanguage;
+    this.checkCodeLength();
   }
 
   protected override bindDom() {
     if (!this.shadowRoot) return;
 
+    this.dialog = this.shadowRoot.querySelector("dialog");
+    this.dialog?.addEventListener("cancel", (event) => {
+      event.preventDefault();
+      this.exitFullscreen();
+    });
     this.root = this.shadowRoot.querySelector(".codeblock");
     this.contentContainer = this.shadowRoot.querySelector(".content-container");
     this.container = this.shadowRoot.querySelector(".content-wrapper");
@@ -128,22 +129,19 @@ class CodeBlockElement extends ShadowSlotElement {
 
   private checkCodeLength() {
     const pre = this.getPreElement();
-    if (!pre) return;
-
-    const codeElement = pre.querySelector("code");
-    if (!codeElement) return;
-
-    const lines = codeElement.querySelectorAll(".line");
-    if (lines.length > CodeBlockElement.COLLAPSE_THRESHOLD) {
-      this.shouldShowCollapse = true;
-      this.isCollapsed = true;
-      this.renderCollapseState();
-    }
+    const code = pre?.querySelector("code") ?? pre;
+    const count =
+      code?.querySelectorAll(".line").length ||
+      (code?.textContent ?? "").trimEnd().split(/\r?\n/).length;
+    const long = count > CodeBlockElement.COLLAPSE_THRESHOLD;
+    if (this.shouldShowCollapse !== long) this.isCollapsed = long;
+    this.shouldShowCollapse = long;
+    this.renderCollapseState();
   }
 
   private toggleCollapse() {
     // 折叠按钮仅在 shouldShowCollapse 时可见；防止不可见状态下的合成点击误翻转
-    if (!this.shouldShowCollapse) {
+    if (!this.shouldShowCollapse || this.isFullscreen) {
       return;
     }
     this.isCollapsed = !this.isCollapsed;
@@ -175,67 +173,87 @@ class CodeBlockElement extends ShadowSlotElement {
     if (!this.collapseBtn) return;
 
     // 折叠按钮仅在多行代码触发折叠时出现
-    this.collapseBtn.style.display = this.shouldShowCollapse ? "" : "none";
-    this.contentContainer?.classList.toggle("collapsed", this.isCollapsed);
-    this.collapseBtn.setAttribute("aria-label", this.isCollapsed ? "Expand code" : "Collapse code");
+    this.collapseBtn.style.display = this.shouldShowCollapse && !this.isFullscreen ? "" : "none";
+    this.contentContainer?.classList.toggle("collapsed", this.isCollapsed && !this.isFullscreen);
+    this.collapseBtn.setAttribute("aria-expanded", String(!this.isCollapsed || this.isFullscreen));
+    this.collapseBtn.setAttribute(
+      "aria-label",
+      !this.shouldShowCollapse || this.isCollapsed ? "Expand code" : "Collapse code",
+    );
     // 图标方向由折叠状态决定
-    this.collapseBtn.dataset.collapsed = this.isCollapsed ? "true" : "false";
+    if (this.shouldShowCollapse) this.collapseBtn.dataset.collapsed = String(this.isCollapsed);
+    else delete this.collapseBtn.dataset.collapsed;
   }
 
   private async copyCode() {
     const pre = this.getPreElement();
     if (!pre) return;
 
-    const code = pre.textContent ?? "";
-
+    const button = this.copyBtn;
+    const status = this.root?.querySelector(".copy-status");
+    if (!button || !status) return;
+    window.clearTimeout(this.copyTimer);
     try {
-      await navigator.clipboard.writeText(code);
-      this.copied = true;
-      this.renderCopyState();
-
-      setTimeout(() => {
-        this.copied = false;
-        this.renderCopyState();
-      }, 3000);
-    } catch (err) {
-      console.error("Failed to copy:", err);
+      await writeClipboard(pre.textContent ?? "", this.root ?? document.body);
+      button.dataset.copied = "true";
+      status.textContent = "已复制";
+    } catch {
+      delete button.dataset.copied;
+      status.textContent = "请手动复制";
     }
-  }
-
-  private renderCopyState() {
-    if (!this.copyBtn) return;
-    // 图标通过 mask-image 注入，复制状态用 data 标记切换
-    this.copyBtn.dataset.copied = this.copied ? "true" : "false";
+    this.copyTimer = window.setTimeout(() => {
+      button.dataset.copied = "false";
+      status.textContent = "";
+    }, 3000);
   }
 
   private toggleFullscreen() {
-    if (this.isFullscreen) {
-      this.isExiting = true;
-      this.renderFullscreenState();
-
-      setTimeout(() => {
-        this.isFullscreen = false;
-        this.isExiting = false;
-        this.renderFullscreenState();
-        if (typeof document !== "undefined") {
-          document.body.style.overflow = "";
-        }
-      }, 300);
-    } else {
-      this.isFullscreen = true;
-      this.renderFullscreenState();
-      if (typeof document !== "undefined") {
-        document.body.style.overflow = "hidden";
+    if (this.isFullscreen) return this.exitFullscreen();
+    if (!this.root) return;
+    this.savedOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    this.isFullscreen = true;
+    this.renderFullscreenState();
+    // 顶层模态框避免代码组的 overflow 或 transform 裁切全屏内容。
+    if (this.dialog?.showModal) {
+      try {
+        this.dialog.append(this.root);
+        this.dialog.showModal();
+      } catch {
+        this.dialog.before(this.root);
       }
     }
+    if (!this.dialog?.open) {
+      this.root.setAttribute("role", "dialog");
+      this.root.setAttribute("aria-label", "全屏代码");
+    }
+    this.fullscreenBtn?.focus({ preventScroll: true });
+    window.addEventListener("keydown", this.handleKeydown, true);
+  }
+
+  private exitFullscreen() {
+    window.removeEventListener("keydown", this.handleKeydown, true);
+    if (this.dialog?.open && this.root) {
+      this.dialog.close();
+      this.dialog.before(this.root);
+    }
+    this.root?.removeAttribute("role");
+    this.root?.removeAttribute("aria-label");
+    document.body.style.overflow = this.savedOverflow;
+    this.isFullscreen = false;
+    this.renderFullscreenState();
+    this.fullscreenBtn?.focus({ preventScroll: true });
   }
 
   private renderFullscreenState() {
     this.root?.classList.toggle("fullscreen", this.isFullscreen);
-    this.root?.classList.toggle("exiting", this.isExiting);
-
+    this.renderCollapseState();
+    if (this.contentContainer) {
+      this.contentContainer.tabIndex = this.isFullscreen ? 0 : -1;
+      this.contentContainer.scrollTop = 0;
+    }
     if (this.fullscreenBtn) {
-      this.fullscreenBtn.dataset.fullscreen = this.isFullscreen ? "true" : "false";
+      this.fullscreenBtn.dataset.fullscreen = String(this.isFullscreen);
       this.fullscreenBtn.setAttribute(
         "aria-label",
         this.isFullscreen ? "Exit fullscreen" : "Enter fullscreen",
@@ -243,9 +261,20 @@ class CodeBlockElement extends ShadowSlotElement {
     }
   }
 
-  private handleKeydown = (e: KeyboardEvent) => {
-    if (e.key === "Escape" && this.isFullscreen) {
-      this.toggleFullscreen();
+  private handleKeydown = (event: KeyboardEvent) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      this.exitFullscreen();
+    } else if (event.key === "Tab") {
+      const first = this.copyBtn;
+      const last =
+        this.getPreElement()?.tabIndex === 0 ? this.getPreElement() : this.contentContainer;
+      const focused = this.shadowRoot?.activeElement ?? document.activeElement;
+      if (focused === (event.shiftKey ? first : last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first)?.focus();
+      }
     }
   };
 }
@@ -288,26 +317,33 @@ const CODEBLOCK_CSS = `
   .yellow { background: var(--codeblock-dot-yellow); }
   .green { background: var(--codeblock-dot-green); }
   .lang-text { margin-left: 0.75rem; font-size: 1rem; color: var(--text-color-muted); text-transform: uppercase; }
-  .actions { display: flex; flex-direction: row; gap: 0.75rem; padding-right: 1.5rem; color: var(--text-color-muted); }
+  .copy-status { font-size: .8rem; align-self: center; }
+  .actions { display: flex; flex-direction: row; gap: 0.75rem; padding-right: .5rem; color: var(--text-color-muted); }
+  button:focus-visible { outline: 2px solid var(--primary-color, currentColor); outline-offset: 2px; }
   .action-btn, .collapse-btn {
+    display: grid; place-items: center; padding: 0; border: 0; background: transparent; cursor: pointer;
+    width: 2rem; height: 2rem; border-radius: .4rem;
+  }
+  .action-btn::before, .collapse-btn::before {
+    content: ""; width: 1.15rem; height: 1.15rem;
     border: none; cursor: pointer; background-color: var(--codeblock-action-color);
     mask-size: contain; mask-repeat: no-repeat; mask-position: center;
     -webkit-mask-size: contain; -webkit-mask-repeat: no-repeat; -webkit-mask-position: center;
     transition: background-color 0.2s;
   }
-  .copy-btn { width: 1.1rem; height: 1.1rem;
+  .copy-btn::before {
     mask-image: url(__ICON_COPY__); -webkit-mask-image: url(__ICON_COPY__); }
-  .copy-btn[data-copied="true"] {
+  .copy-btn[data-copied="true"]::before {
     mask-image: url(__ICON_COPIED__); -webkit-mask-image: url(__ICON_COPIED__);
   }
-  .fullscreen-btn { width: 1.1rem; height: 1.1rem;
+  .fullscreen-btn::before {
     mask-image: url(__ICON_FULLSCREEN__); -webkit-mask-image: url(__ICON_FULLSCREEN__); }
-  .fullscreen-btn[data-fullscreen="true"] {
+  .fullscreen-btn[data-fullscreen="true"]::before {
     mask-image: url(__ICON_FULLSCREEN_EXIT__); -webkit-mask-image: url(__ICON_FULLSCREEN_EXIT__);
   }
-  .action-btn:hover { background-color: var(--codeblock-action-hover-color); }
+  .action-btn:hover::before, .collapse-btn:hover::before { background-color: var(--codeblock-action-hover-color); }
   .content-container { position: relative; transition: max-height 0.3s ease-in-out; }
-  .content-container.collapsed { max-height: 400px; overflow: hidden; }
+  .content-container.collapsed { max-height: 18rem; overflow: hidden; }
   .content-container.collapsed::after {
     content: ""; position: absolute; bottom: 0; left: 0; right: 0; height: 100px;
     background: linear-gradient(to bottom, transparent, var(--codeblock-collapse-gradient-end));
@@ -316,34 +352,27 @@ const CODEBLOCK_CSS = `
   .collapse-btn {
     position: absolute; bottom: 1rem; left: 50%; transform: translateX(-50%);
     border: 1px solid var(--border-color-muted); border-radius: 50%;
-    width: 2rem; height: 2rem; mask-size: 1.75rem; mask-repeat: no-repeat; mask-position: center;
-    -webkit-mask-size: 1.25rem; -webkit-mask-repeat: no-repeat; -webkit-mask-position: center;
-    transition: all 0.2s ease; box-shadow: var(--codeblock-button-shadow);
-    z-index: var(--z-dropdown); animation: float 2s ease-in-out infinite; scale: 1.5;
+    z-index: 1; background: var(--surface-code-header); box-shadow: var(--codeblock-button-shadow);
+  }
+  .collapse-btn::before {
     mask-image: url(__ICON_ARROW_UP__); -webkit-mask-image: url(__ICON_ARROW_UP__);
   }
-  .collapse-btn[data-collapsed="true"] {
+  .collapse-btn[data-collapsed="true"]::before {
     mask-image: url(__ICON_ARROW_DOWN__); -webkit-mask-image: url(__ICON_ARROW_DOWN__);
   }
-  .collapse-btn:hover {
-    background-color: var(--codeblock-action-hover-color);
-    transform: translateX(-50%) scale(1.1);
-    box-shadow: var(--codeblock-button-shadow-hover);
-    animation-play-state: paused;
-  }
-  @keyframes float {
-    0%, 100% { transform: translateX(-50%) translateY(0); }
-    50% { transform: translateX(-50%) translateY(-6px); }
-  }
+  .codeblock:not(.fullscreen) .content-container:not(.collapsed):has(.collapse-btn[data-collapsed="false"]) { padding-bottom: 3.5rem; background: var(--surface-code); }
+  dialog { padding: 0; border: 0; color: inherit; background: transparent; }
+  dialog:not([open]) { display: none; }
+  dialog[open] { width: 100%; height: 100%; max-width: none; max-height: none; }
   .content-wrapper {
     font-family: "Maple Mono", "Courier New", monospace;
   }
   .fullscreen {
     position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-    width: 100vw; height: 100vh; margin: 0; z-index: var(--z-fullscreen);
+    width: 100vw; height: 100vh; height: 100dvh; margin: 0; z-index: var(--z-fullscreen);
     border-radius: 0; animation: fullscreenIn 0.3s ease-out;
     display: flex; flex-direction: column; background-color: var(--codeblock-overlay-bg);
-    backdrop-filter: blur(8px); padding: 2rem; box-sizing: border-box;
+    backdrop-filter: blur(8px); padding: clamp(.5rem, 3vw, 2rem); box-sizing: border-box;
   }
   .fullscreen .header { border-radius: 0.5rem 0.5rem 0 0; }
   .fullscreen .content-container {
@@ -357,9 +386,13 @@ const CODEBLOCK_CSS = `
     from { opacity: 0; transform: scale(0.95); }
     to { opacity: 1; transform: scale(1); }
   }
-  .exiting { animation: fullscreenOut 0.3s ease-in forwards; }
-  @keyframes fullscreenOut {
-    from { opacity: 1; transform: scale(1); }
-    to { opacity: 0; transform: scale(0.95); }
+  @media (prefers-reduced-motion: reduce) {
+    .fullscreen { animation: none; }
+    .content-container, button::before { transition: none; }
+  }
+  @media (max-width: 480px) {
+    .dot { display: none; }
+    .header { padding-inline: .5rem; }
+    .actions { gap: .25rem; }
   }
 `;

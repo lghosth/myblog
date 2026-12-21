@@ -57,3 +57,44 @@ describe("文章分享", () => {
     expect(toDataURL).toHaveBeenCalledTimes(2);
   });
 });
+
+it("只在点击后打开系统分享，取消不会覆盖剪贴板", async () => {
+  const share = vi
+    .fn()
+    .mockResolvedValueOnce(undefined)
+    .mockRejectedValueOnce(new DOMException("cancel", "AbortError"));
+  const writeText = vi.fn();
+  vi.stubGlobal("navigator", { share, clipboard: { writeText } });
+  const view = render(() => <PostShare url={url} title={title} />);
+  expect(share).not.toHaveBeenCalled();
+  const button = view.getByText("系统分享");
+  button.click();
+  expect(share).toHaveBeenCalledWith({ url, title });
+  button.click();
+  await Promise.resolve();
+  expect(writeText).not.toHaveBeenCalled();
+  expect(view.queryByRole("status")).toBeNull();
+});
+
+it("系统分享被拒时复制链接，剪贴板也被拒时尝试旧版命令并恢复焦点", async () => {
+  const writeText = vi.fn().mockRejectedValue(new Error("denied"));
+  vi.stubGlobal("navigator", {
+    share: vi.fn().mockRejectedValue(new Error("denied")),
+    clipboard: { writeText },
+  });
+  const copy = vi.fn().mockReturnValue(true);
+  Object.defineProperty(document, "execCommand", { configurable: true, value: copy });
+  try {
+    const view = render(() => <PostShare url={url} title={title} />);
+    const button = view.getByText("系统分享");
+    button.focus();
+    button.click();
+    expect(await view.findByText("已复制")).toBeTruthy();
+    expect(writeText).toHaveBeenCalledWith(url);
+    expect(copy).toHaveBeenCalledWith("copy");
+    expect(document.querySelector("textarea")).toBeNull();
+    expect(document.activeElement).toBe(button);
+  } finally {
+    Reflect.deleteProperty(document, "execCommand");
+  }
+});

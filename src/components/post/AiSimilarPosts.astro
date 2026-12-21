@@ -23,7 +23,7 @@ const {posts, title = "AI 推荐 · 相近文章"} = Astro.props;
       <ul class="ai-similar-posts__list">
         {posts.map((item) => (
           <li class="ai-similar-posts__item">
-            <a href={toPostHref(item.slug)} class="text-color">
+            <a data-prefetch-post href={toPostHref(item.slug)} class="text-color">
               <span class="ai-similar-posts__name">{item.title}</span>
               <span class="ai-similar-posts__score text-grey-5">
                 相似度 {Math.round(item.score * 100)}%

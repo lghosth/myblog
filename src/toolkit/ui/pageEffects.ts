@@ -1,4 +1,7 @@
 import themeConfig from "@/theme.config";
+import { initPostPrefetch } from "../posts/prefetch";
+
+initPostPrefetch();
 
 // 当前布局使用完整文档导航。页面从浏览器往返缓存恢复时，继续使用原来的监听器。
 const counter = document.querySelector<HTMLElement>("#site-uptime");

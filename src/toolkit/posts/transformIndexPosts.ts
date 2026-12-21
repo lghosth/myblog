@@ -15,6 +15,7 @@ export type ExcerptSource = "default" | "ai";
 
 export interface TransformedIndexPost {
   slug: string;
+  publicPost: boolean;
   title: string;
   url: string;
   date: Date;
@@ -93,6 +94,7 @@ export function transformIndexPosts(
 
     return {
       ...toPostProjection(post),
+      publicPost: !post.data.draft && !post.data.encrypted,
       excerpt: getExcerpt(post, encryptedExcerpt, excerptLength, aiSummary),
       cover: resolveCover?.(post),
       wordCount,
