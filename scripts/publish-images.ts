@@ -1,4 +1,5 @@
 #!/usr/bin/env -S pnpm node
+import { markdownToMdast, mdxToMdast, type MdastNode } from "satteri";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFile, mkdir, readFile, stat, writeFile } from "node:fs/promises";
@@ -23,6 +24,7 @@ interface PublishOptions {
 interface ImageReference {
   rawPath: string;
   absolutePath: string;
+  offsets: number[];
 }
 
 interface PublishedImage {
@@ -33,7 +35,7 @@ interface PublishedImage {
 
 function printUsage(): never {
   console.error(`Usage:
-  pnpm run images:publish <post-slug> <mdx-file> [--write]
+  pnpm run images:publish <post-slug> <mdx-file> [--dry-run | --write]
 
 Example:
   pnpm run images:publish ai-coding-workflow-terminal-tmux src/posts/ai-coding-workflow-terminal-tmux.mdx --write`);
@@ -44,7 +46,11 @@ function parseArgs(argv: string[]): PublishOptions {
   const positional = argv.filter((arg) => !arg.startsWith("--"));
   const write = argv.includes("--write");
 
-  if (positional.length !== 2) {
+  if (
+    positional.length !== 2 ||
+    argv.some((arg) => arg.startsWith("--") && arg !== "--write" && arg !== "--dry-run") ||
+    (write && argv.includes("--dry-run"))
+  ) {
     printUsage();
   }
 
@@ -76,32 +82,49 @@ function normalizeReferencePath(value: string): string {
 function collectImageReferences(content: string, mdxFile: string): ImageReference[] {
   const refs = new Map<string, ImageReference>();
   const baseDir = path.dirname(mdxFile);
-  const patterns = [
-    /!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g,
-    /<img\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/g,
-  ];
+  // 根据语法树定位图片，跳过前置元数据、代码示例和普通文本。
+  const prefix =
+    content.match(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/)?.[0].length ?? 0;
+  const parse = mdxFile.endsWith(".mdx") ? mdxToMdast : markdownToMdast;
+  const root = parse(content.slice(prefix));
 
-  for (const pattern of patterns) {
-    for (const match of content.matchAll(pattern)) {
-      const rawPath = match[1]?.trim();
-      if (!rawPath || isRemoteOrRootPath(rawPath)) {
-        continue;
-      }
-
-      const normalizedPath = normalizeReferencePath(rawPath);
-      const absolutePath = path.resolve(baseDir, normalizedPath);
-      const ext = path.extname(absolutePath).toLowerCase();
-      if (!SUPPORTED_EXTENSIONS.has(ext)) {
-        continue;
-      }
-
-      refs.set(rawPath, {
-        rawPath,
-        absolutePath,
-      });
-    }
+  function add(value: string, offset: number) {
+    const rawPath = value.split(/[?#]/, 1)[0];
+    if (!rawPath || isRemoteOrRootPath(rawPath)) return;
+    const absolutePath = path.resolve(baseDir, normalizeReferencePath(rawPath));
+    if (!SUPPORTED_EXTENSIONS.has(path.extname(absolutePath).toLowerCase())) return;
+    const ref = refs.get(rawPath) ?? { rawPath, absolutePath, offsets: [] };
+    ref.offsets.push(offset);
+    refs.set(rawPath, ref);
   }
 
+  function visit(node: MdastNode) {
+    const start = node.position?.start.offset;
+    const end = node.position?.end.offset;
+    if (start != null && end != null) {
+      const offset = prefix + start;
+      const source = content.slice(offset, prefix + end);
+      if (node.type === "image") {
+        const match = /\]\(\s*<?([^\s>]+?)(?:>?\s+["'(][\s\S]*)?\s*>?\)$/d.exec(source);
+        const index = match?.indices?.[1]?.[0];
+        if (match && index != null && match[1] === node.url) add(match[1], offset + index);
+      } else if (
+        node.type === "html" ||
+        ((node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") &&
+          node.name === "img")
+      ) {
+        const tag = /^<img\b(?:[^>"']|"[^"]*"|'[^']*')*>/i.exec(source)?.[0];
+        // 只识别静态 src 属性，避免误改 data-src 或其他属性里的文字。
+        if (tag)
+          for (const attr of tag.matchAll(/"[^"]*"|'[^']*'|\ssrc\s*=\s*(["'])(.*?)\1/dgi)) {
+            const index = attr.indices?.[2]?.[0];
+            if (index != null) add(attr[2], offset + index);
+          }
+      }
+    }
+    if ("children" in node) node.children.forEach(visit);
+  }
+  visit(root);
   return [...refs.values()];
 }
 
@@ -141,7 +164,7 @@ async function importSharp() {
   }
 }
 
-async function publishImage(reference: ImageReference, slug: string): Promise<PublishedImage> {
+async function planImage(reference: ImageReference, slug: string): Promise<PublishedImage> {
   await ensureImageFile(reference.absolutePath);
 
   const sourceExt = path.extname(reference.absolutePath).toLowerCase();
@@ -152,6 +175,15 @@ async function publishImage(reference: ImageReference, slug: string): Promise<Pu
   const relativeOutputPath = path.posix.join(POST_IMAGE_ROOT, slug, outputFileName);
   const outputPath = path.join(IMAGE_REPO, ...relativeOutputPath.split("/"));
 
+  return {
+    sourcePath: reference.rawPath,
+    outputPath,
+    url: `${IMAGE_BASE_URL.replace(/\/+$/g, "")}/${relativeOutputPath}`,
+  };
+}
+
+async function writeImage(reference: ImageReference, { outputPath }: PublishedImage) {
+  const sourceExt = path.extname(reference.absolutePath).toLowerCase();
   await mkdir(path.dirname(outputPath), { recursive: true });
 
   if (CONVERTIBLE_EXTENSIONS.has(sourceExt)) {
@@ -164,20 +196,16 @@ async function publishImage(reference: ImageReference, slug: string): Promise<Pu
   } else {
     await copyFile(reference.absolutePath, outputPath);
   }
-
-  return {
-    sourcePath: reference.rawPath,
-    outputPath,
-    url: `${IMAGE_BASE_URL.replace(/\/+$/g, "")}/${relativeOutputPath}`,
-  };
 }
 
-function replaceReferences(content: string, publishedImages: PublishedImage[]): string {
-  let nextContent = content;
-  for (const image of publishedImages) {
-    nextContent = nextContent.split(image.sourcePath).join(image.url);
+function replaceReferences(content: string, refs: ImageReference[], images: PublishedImage[]) {
+  const edits = refs.flatMap((ref, i) =>
+    ref.offsets.map((start) => ({ start, end: start + ref.rawPath.length, url: images[i].url })),
+  );
+  for (const { start, end, url } of edits.toSorted((a, b) => b.start - a.start)) {
+    content = content.slice(0, start) + url + content.slice(end);
   }
-  return nextContent;
+  return content;
 }
 
 async function runGit(args: string[]): Promise<string> {
@@ -204,22 +232,26 @@ async function runGit(args: string[]): Promise<string> {
   return stdout.trim();
 }
 
-async function publishGitChanges(slug: string, publishedImages: PublishedImage[]): Promise<void> {
-  if (publishedImages.length === 0) {
-    return;
+async function prepareImageRepo() {
+  if (
+    (await runGit(["branch", "--show-current"])) !== "main" ||
+    (await runGit(["status", "--porcelain"]))
+  ) {
+    throw new Error("图床需要位于干净的 main 分支，请先处理已有改动。");
   }
-
-  await runGit(["pull", "--rebase", "origin", "main"]);
-  await runGit(["add", path.posix.join(POST_IMAGE_ROOT, slug)]);
-
-  const status = await runGit(["status", "--short"]);
-  if (!status) {
-    console.log("No image repository changes to commit.");
-    return;
+  await runGit(["fetch", "origin", "main"]);
+  if ((await runGit(["rev-list", "--count", "FETCH_HEAD..HEAD"])) !== "0") {
+    throw new Error("图床存在尚未推送的提交，请先确认。");
   }
+  await runGit(["merge", "--ff-only", "FETCH_HEAD"]);
+}
 
-  await runGit(["commit", "-m", `add images for ${slug}`]);
-  await runGit(["push", "origin", "main"]);
+async function publishGitChanges(slug: string, images: PublishedImage[]) {
+  const files = [...new Set(images.map((image) => path.relative(IMAGE_REPO, image.outputPath)))];
+  await runGit(["add", "--", ...files]);
+  if (!(await runGit(["diff", "--cached", "--name-only", "--", ...files]))) return;
+  await runGit(["commit", "--only", "-m", "add images for " + slug, "--", ...files]);
+  await runGit(["push", "origin", "HEAD:main"]);
 }
 
 async function main(): Promise<void> {
@@ -232,18 +264,20 @@ async function main(): Promise<void> {
     return;
   }
 
-  const publishedImages: PublishedImage[] = [];
-  for (const reference of references) {
-    publishedImages.push(await publishImage(reference, options.slug));
-  }
-
-  await publishGitChanges(options.slug, publishedImages);
-
+  const publishedImages = await Promise.all(references.map((ref) => planImage(ref, options.slug)));
   if (options.write) {
-    await writeFile(options.mdxFile, replaceReferences(content, publishedImages));
+    await prepareImageRepo();
+    for (const [i, ref] of references.entries()) {
+      // 顺序转换，限制大图并发内存。
+      // oxlint-disable-next-line no-await-in-loop
+      await writeImage(ref, publishedImages[i]);
+    }
+    await publishGitChanges(options.slug, publishedImages);
+    if ((await readFile(options.mdxFile, "utf8")) !== content)
+      throw new Error("文章已修改，取消回写。");
+    await writeFile(options.mdxFile, replaceReferences(content, references, publishedImages));
   }
-
-  console.log("\nPublished images:");
+  console.log(options.write ? "Published images:" : "Dry run:");
   for (const image of publishedImages) {
     console.log(`${image.sourcePath}\n  -> ${image.url}`);
   }
@@ -251,7 +285,9 @@ async function main(): Promise<void> {
   if (options.write) {
     console.log(`\nUpdated references in ${options.mdxFile}`);
   } else {
-    console.log("\nRun again with --write to replace local references in the MDX file.");
+    console.log(
+      "\nRun again with --write to publish images and replace local references in the MDX file.",
+    );
   }
 }
 
