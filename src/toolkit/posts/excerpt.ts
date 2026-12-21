@@ -57,8 +57,8 @@ export function resolveExcerpt(
   const data = post.data ?? {};
 
   // 加密文章：卡片场景直接使用占位摘要
-  if (data.encrypted && encryptedExcerpt != null) {
-    return encryptedExcerpt;
+  if (data.encrypted) {
+    return encryptedExcerpt ?? data.description?.trim() ?? "";
   }
 
   // AI 摘要优先
@@ -70,11 +70,6 @@ export function resolveExcerpt(
   const description = data.description?.trim();
   if (description) {
     return description;
-  }
-
-  // 加密文章且无占位摘要：body 不可用于列表展示
-  if (data.encrypted) {
-    return "";
   }
 
   return sliceByCodePoints(post.body, length);

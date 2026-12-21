@@ -53,6 +53,7 @@ interface Props {
   currentSlug?: string;
   navigation?: QuickNavigation;
   pageTitle?: string;
+  description?: string;
   postMeta?: PostMeta;
   indexPage?: boolean;
   pageCover?: ImageMetadata | string;
@@ -64,10 +65,18 @@ const {
   currentSlug = "",
   navigation = {},
   pageTitle = "",
+  description,
   postMeta,
   indexPage = false,
   pageCover,
 } = Astro.props;
+
+const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url);
+const title = pageTitle.trim() || themeConfig.siteName;
+const summary = description?.trim() || [
+  Astro.url.pathname === "/" ? "" : title,
+  themeConfig.sidebar?.description || themeConfig.siteName,
+].filter(Boolean).join(" · ");
 
 const navLinks = themeConfig.nav;
 const siteName = themeConfig.siteName;
@@ -173,7 +182,15 @@ const showPlayer = Boolean(player?.enable && player.urls?.length);
 
     <meta http-equiv="X-Content-Type-Options" content="nosniff" />
 
-    <title>{pageTitle}</title>
+    <title>{title}</title>
+    <link rel="canonical" href={canonical.href} />
+    <meta name="description" content={summary} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={summary} />
+    <meta property="og:url" content={canonical.href} />
+    <meta property="og:site_name" content={siteName} />
+    <meta property="og:type" content={postMeta ? "article" : "website"} />
+    {postMeta && <meta property="article:published_time" content={postMeta.date.toISOString()} />}
   </head>
   <body data-layout-mode={layoutMode}>
     <NavBar

@@ -76,7 +76,7 @@ export default function PostShare(props: Props) {
   }
 
   return (
-    <section class="post-share" aria-labelledby="post-share-title">
+    <section data-pagefind-ignore class="post-share" aria-labelledby="post-share-title">
       <div class="post-share__content">
         <div>
           <p class="post-share__eyebrow">Share</p>
@@ -91,7 +91,6 @@ export default function PostShare(props: Props) {
             <span class="i-ri-link-m" aria-hidden="true" />
             {copied() ? "已复制" : "复制链接"}
           </button>
-          {/* 保留 Pagefind 提取两段按钮文字时的分隔符。 */}{" "}
           <Show when={props.qrCode !== false}>
             <button
               type="button"

@@ -30,10 +30,11 @@ export function createSidebarPosts(
 }
 
 export function latestSidebarMoment(
-  moments: readonly { data: { date: Date }; body?: string }[],
+  moments: readonly { data: { date: Date; draft?: boolean }; body?: string }[],
 ): SidebarMoment | undefined {
   let latest: (typeof moments)[number] | undefined;
   for (const moment of moments) {
+    if (moment.data.draft) continue;
     if (!latest || moment.data.date > latest.data.date) latest = moment;
   }
   if (!latest) return undefined;

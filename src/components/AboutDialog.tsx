@@ -165,7 +165,7 @@ function AboutDialog(props: AboutDialogProps) {
   });
 
   return (
-    <section class="about-dialog" aria-label={title()}>
+    <section data-pagefind-ignore class="about-dialog" aria-label={title()}>
       <header class="dialog-header">
         <h3>{title()}</h3>
         <p>{intro()}</p>

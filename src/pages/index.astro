@@ -92,10 +92,6 @@ if (themeConfig.home?.title?.behavior === "default") {
   indexPage={true}
   navigation={paginationNavigation}
 >
-  <Fragment slot="head">
-    <meta name="description" content={themeConfig.sidebar?.description} />
-  </Fragment>
-
   <IndexContent
     posts={pagePosts}
     stickyPosts={stickyPosts}

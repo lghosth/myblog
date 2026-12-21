@@ -7,7 +7,8 @@ test("@critical 加密文章具备 noindex 与 Pagefind 排除标记", async ({ 
 
   await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(1);
   await expect(page.locator('div.article.wrap[data-pagefind-ignore="all"]')).toBeVisible();
-  await expect(page.locator("article.post[data-pagefind-body='false']")).toBeVisible();
+  await expect(page.locator("article.post")).toBeVisible();
+  await expect(page.locator("[data-pagefind-body]")).toHaveCount(0);
 });
 
 test("@critical 加密文章错误密码提示且正确密码可解锁", async ({ page }) => {

@@ -11,7 +11,8 @@ import { articleStats } from "@/toolkit/posts/calculateStats";
 import { postRecommendations } from "@/toolkit/posts/postRecommendations";
 import PostNav from "@/components/post/PostNav.astro";
 import PostShare from "@/components/post/PostShare";
-import { currentLocale } from "@/i18n";
+import { resolveExcerpt } from "@/toolkit/posts/excerpt";
+import { currentLocale, t } from "@/i18n";
 import { getCollection, render } from "astro:content";
 import themeConfig from "@/theme.config";
 import type {
@@ -79,7 +80,7 @@ export async function getStaticPaths() {
       let encryptedContent: EncryptedData | undefined;
       let encryptedToc: EncryptedData | undefined;
       let renderedContentHtml: string | undefined;
-      let isEncrypted = false;
+      const isEncrypted = post.data.encrypted;
 
       const { Content, headings } = await render(post);
 
@@ -92,8 +93,8 @@ export async function getStaticPaths() {
         { siteUrl: import.meta.env.SITE },
       );
 
-      if (post.data.encrypted && post.data.password) {
-        isEncrypted = true;
+      if (isEncrypted) {
+        if (!post.data.password?.trim()) throw new Error("加密文章缺少密码：" + post.id);
 
         // 加密内容
         encryptedContent = await encryptContent(
@@ -226,6 +227,8 @@ const permalink = import.meta.env.SITE
   : postPath;
 const ai = themeConfig.aiContent;
 const summary = post.data.ai?.summary;
+const description = resolveExcerpt(post, { length: 150 }).replace(/\s+/g, " ")
+  || (isEncrypted ? t("post.encryptedExcerpt") : post.data.title);
 const postShareConfig = themeConfig.postShare || {};
 
 // Build postMeta for Brand component
@@ -242,6 +245,7 @@ const postMeta = {
   currentSlug={post.id}
   navigation={navigation}
   pageTitle={post.data.title}
+  description={description}
   postMeta={postMeta}
   pageCover={post.data.cover}
 >
@@ -249,11 +253,6 @@ const postMeta = {
     {(isEncrypted || renderedContentHtml?.includes('class="katex')) && (
       <link rel="stylesheet" href={katexStyles} />
     )}
-    <meta
-      name="description"
-      content={post.data.description ||
-        post.body?.slice(0, 150).replace(/\s+/g, " ")}
-    />
     {/* 加密文章添加 noindex */}
     {isEncrypted && <meta name="robots" content="noindex, nofollow" />}
   </Fragment>
@@ -269,7 +268,7 @@ const postMeta = {
         itemscope
         itemtype="http://schema.org/Article"
         class="post block"
-        data-pagefind-body={!isEncrypted}
+        data-pagefind-body={isEncrypted ? undefined : true}
         lang={currentLocale}
       >
         <link itemprop="mainEntityOfPage" href={permalink} />

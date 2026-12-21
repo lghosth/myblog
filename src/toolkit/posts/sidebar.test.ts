@@ -39,6 +39,7 @@ describe("右侧栏构建数据", () => {
     expect(latestSidebarMoment([])).toBeUndefined();
     expect(
       latestSidebarMoment([
+        { data: { date: new Date("2030-01-01"), draft: true }, body: "动态草稿" },
         { data: { date: new Date("2026-01-01") }, body: "旧消息" },
         { data: { date }, body: "<p>新\n  消息</p>" + "文".repeat(100) },
         { data: { date: new Date("2026-05-01") }, body: "其他消息" },

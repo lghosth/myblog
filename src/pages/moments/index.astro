@@ -6,7 +6,7 @@ import { getCollection } from "astro:content";
 import themeConfig from "@/theme.config";
 
 // 获取所有动态
-const allMoments = await getCollection("moments");
+const allMoments = await getCollection("moments", ({ data }) => !data.draft);
 
 // 按时间倒序排序
 const sortedMoments = allMoments.toSorted(
@@ -22,7 +22,7 @@ const pageMoments = sortedMoments.slice(0, pageSize);
 // 分页导航
 const paginationNavigation = {
   prevUrl: undefined,
-  nextUrl: lastPage > 1 ? "/moments/page/2/" : undefined,
+  nextUrl: lastPage > 1 ? "/moments/2/" : undefined,
 };
 
 // 页面标题
@@ -31,13 +31,10 @@ const pageTitle = "动态";
 
 <Layout
   pageTitle={pageTitle}
+  description="动态 - 记录生活的点滴"
   indexPage={true}
   navigation={paginationNavigation}
 >
-  <Fragment slot="head">
-    <meta name="description" content="动态 - 记录生活的点滴" />
-  </Fragment>
-
   <MomentsContent moments={pageMoments} />
   <Pagination
     currentPage={currentPage}

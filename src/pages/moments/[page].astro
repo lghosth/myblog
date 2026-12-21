@@ -8,7 +8,7 @@ import type { CollectionEntry } from "astro:content";
 import type { GetStaticPaths } from "astro";
 
 export const getStaticPaths = (async ({ paginate }) => {
-  const allMoments = await getCollection("moments");
+  const allMoments = await getCollection("moments", ({ data }) => !data.draft);
 
   const sortedMoments = allMoments.toSorted(
     (a, b) => new Date(b.data.date).getTime() - new Date(a.data.date).getTime(),
@@ -37,24 +37,21 @@ const paginationNavigation = {
     page.currentPage > 1
       ? page.currentPage === 2
         ? "/moments/"
-        : `/moments/page/${page.currentPage - 1}/`
+        : `/moments/${page.currentPage - 1}/`
       : undefined,
   nextUrl:
     page.currentPage < page.lastPage
-      ? `/moments/page/${page.currentPage + 1}/`
+      ? `/moments/${page.currentPage + 1}/`
       : undefined,
 };
 ---
 
 <Layout
   pageTitle={pageTitle}
+  description="动态 - 记录生活的点滴"
   indexPage={true}
   navigation={paginationNavigation}
 >
-  <Fragment slot="head">
-    <meta name="description" content="动态 - 记录生活的点滴" />
-  </Fragment>
-
   <MomentsContent moments={page.data} />
   <Pagination
     currentPage={page.currentPage}

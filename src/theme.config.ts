@@ -142,11 +142,6 @@ export default defineConfig({
     author: "Charol",
     description: "这里记录AI使用、工作流分享和一些折腾过程。",
     social: {
-      email: {
-        url: "mailto:charol@example.com",
-        icon: "i-ri-mail-line",
-        color: "var(--color-red)",
-      },
       rss: {
         url: "/rss.xml",
         icon: "i-ri-rss-line",
