@@ -88,26 +88,8 @@ const labels = { size: "字号", spacing: "行距", width: "阅读宽度" };
     min-height: 2.75rem;
     cursor: pointer;
   }
-  .reader-tools :is(select, button) {
-    color: var(--text-color);
-    background: var(--grey-1);
-    border: 1px solid var(--border-color-muted);
-    border-radius: 0.625rem;
-    padding-inline: 0.75rem;
-    min-height: 2.75rem;
-    font: inherit;
-    cursor: pointer;
-  }
-  .reader-tools :is(button:hover, [aria-expanded="true"], [aria-pressed="true"]) {
-    border-color: var(--color-pink);
-    background: var(--color-pink-light);
-  }
   .reader-tools [aria-pressed="false"] span {
     display: none;
-  }
-  .reader-tools :focus-visible {
-    outline: 2px solid currentColor;
-    outline-offset: 2px;
   }
   .reader-tools small, .reader-tools [role="status"]:not(:empty) {
     display: block;

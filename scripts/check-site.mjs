@@ -15,6 +15,9 @@ assert.ok(missing.querySelector('[data-pagefind-ignore="all"]'));
 assert.ok(!missing.querySelector("[data-pagefind-body]"));
 assert.doesNotMatch(sitemap, /<loc>[^<]*\/404(?:\.html|\/)?<\/loc>/);
 const images = new Set();
+const markdown = new Set();
+const code = new Set();
+const index = readFileSync("dist/llms.txt", "utf8");
 for (const page of pages) {
   const html = readFileSync("dist/" + page, "utf8");
   for (const [asset] of html.matchAll(/\/_astro\/[\w.-]+\.(?:avif|webp|woff2|css|js)\b/g)) {
@@ -40,6 +43,20 @@ for (const page of pages) {
   assert.ok(!html.includes("charol@example.com"), page);
   const hidden = !!head.querySelector('meta[name="robots"][content*="noindex"]');
   if (page.startsWith("posts/") && !hidden) {
+    const slug = page.slice("posts/".length, -"/index.html".length);
+    const pathToMarkdown = "markdown/" + slug + ".md";
+    markdown.add(pathToMarkdown);
+    const tools = JSDOM.fragment(html).querySelector(".reading-exports");
+    const download = tools?.querySelector("a[download]")?.getAttribute("href");
+    assert.ok(download, page);
+    assert.equal(decodeURIComponent(download), "/" + pathToMarkdown, page);
+    assert.ok(index.includes("](" + new URL(download, url).href + ")"), page);
+    const snippets = tools.querySelector('a[href^="/code/"]');
+    if (snippets) {
+      const file = "code/" + slug + ".md";
+      assert.equal(decodeURIComponent(snippets.getAttribute("href")), "/" + file, page);
+      code.add(file);
+    }
     const image = new URL(one('meta[property="og:image"]', "content"));
     assert.equal(image.origin, new URL(url).origin, page);
     const path = decodeURIComponent(image.pathname).slice(1);
@@ -59,4 +76,8 @@ await Promise.all(
   }),
 );
 assert.deepEqual(new Set(globSync("og/**/*.jpg", { cwd: "dist" })), images);
+assert.deepEqual(new Set(globSync("markdown/**/*.md", { cwd: "dist" })), markdown);
+assert.deepEqual(new Set(globSync("code/**/*.md", { cwd: "dist" })), code);
+assert.equal(index.match(/^- \[/gm)?.length ?? 0, markdown.size);
+console.log("已校验公开文章索引与 Markdown", markdown.size, "代码汇总", code.size);
 console.log("已校验 404、页面元数据和站点地图", pages.length, "分享图", images.size);

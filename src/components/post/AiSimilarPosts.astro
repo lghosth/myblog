@@ -80,6 +80,11 @@ const {local, posts, title = "AI 推荐 · 相近文章"} = Astro.props;
 
   .ai-similar-posts__name {
     flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .ai-similar-posts .ai-similar-posts__name {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

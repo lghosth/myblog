@@ -4,19 +4,30 @@
 }
 
 .post-content .post-copy-anchor {
-  position: absolute;
-  inset-inline-start: 100%;
-  top: 0;
+  display: inline-grid;
+  vertical-align: middle;
   width: 1.75rem;
   height: 1.75rem;
-  display: grid;
   place-items: center;
   font-size: 1rem;
-  color: var(--grey-6);
+  color: var(--note-text, var(--grey-6));
   background: transparent;
   border: none;
   border-radius: 0.5rem;
   cursor: pointer;
+}
+
+/* 大屏仅正文顶层段落和标题使用左侧留白，避开提示图标和列表序号。 */
+@media screen and (min-width: 1024px) {
+  .post-content > * > .post-copy-anchor {
+    position: absolute;
+    inset-inline-end: 100%;
+    top: 0;
+  }
+
+  .post-content > :is(h1, h2, h3, h4, h5, h6) > .post-copy-anchor {
+    top: 1rem;
+  }
 }
 
 .post-copy-anchor span {
@@ -30,7 +41,7 @@
 }
 
 .post-content .post-copy-anchor:is(:hover, :focus-visible) {
-  color: var(--color-blue);
+  color: var(--post-action-color);
   background: var(--grey-2);
 }
 
@@ -63,21 +74,13 @@
 }
 
 .post-selection-actions button:first-child {
-  background: var(--color-blue);
+  background: var(--post-action-color);
   color: var(--grey-0);
 }
 
 .post-copy-status:not(:empty) {
   padding: 0.6rem 1rem;
   bottom: calc(5rem + env(safe-area-inset-bottom));
-}
-
-@media (max-width: 768px) {
-  .post-content .post-copy-anchor {
-    position: static;
-    display: inline-grid;
-    vertical-align: middle;
-  }
 }
 
 @media print {

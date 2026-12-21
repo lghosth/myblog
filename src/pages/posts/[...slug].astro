@@ -14,6 +14,8 @@ import AiSimilarPosts from "@/components/post/AiSimilarPosts.astro";
 import { articleStats } from "@/toolkit/posts/calculateStats";
 import { postRecommendations } from "@/toolkit/posts/postRecommendations";
 import ReadingLinks from "@/components/post/ReadingLinks.astro";
+import ReadingPreferences from "@/components/post/ReadingPreferences.astro";
+import ReadingTools from "@/components/post/ReadingTools.astro";
 import { topics } from "@/content/reading";
 import { buildBacklinks } from "@/toolkit/posts/backlinks";
 import { buildSeries, publicSources, seriesPosition, type ReadingSource } from "@/toolkit/posts/reading";
@@ -353,6 +355,13 @@ const postMeta = {
           />
         )}
 
+        {!isEncrypted && (
+          <>
+            <ReadingPreferences postId={post.id} />
+            <ReadingTools post={post} />
+          </>
+        )}
+
         <div class="body md" itemprop="articleBody">
           {
             isEncrypted && encryptedContent ? (
@@ -363,7 +372,7 @@ const postMeta = {
                 title={post.data.title}
               />
             ) : (
-              <div class="post-content" set:html={renderedContentHtml ?? ""} />
+              <div class="post-content" data-public-post set:html={renderedContentHtml ?? ""} />
             )
           }
 

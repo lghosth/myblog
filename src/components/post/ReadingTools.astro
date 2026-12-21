@@ -77,6 +77,7 @@ const related = localCards ? postRecommendations(post, ids).map(item => ({
 </aside>
 
 <script>
+  document.querySelector(".reading-exports")?.setAttribute("data-copy-ready", "");
   document.addEventListener("click", async event => {
     if (!(event.target instanceof Element)) return;
     const button = event.target.closest<HTMLButtonElement>(".reading-exports button[data-copy]");
@@ -138,11 +139,8 @@ const related = localCards ? postRecommendations(post, ids).map(item => ({
   legend { font-weight: bold; }
   label { display: block; cursor: pointer; padding: .2rem 0; }
   input { appearance: auto; margin-right: .6em; accent-color: var(--primary-color); }
-  .reading-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .25rem .5rem; }
-  button, a {
-    font: inherit; color: inherit; cursor: pointer; padding: .35rem .7rem;
-    font-size: .9rem; border-radius: .45rem; background: var(--grey-2);
-  }
-  :is(button, a):hover { background: var(--color-red-a1); }
+  .reading-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .25rem .5rem; font-size: .9375rem; }
+  .reading-exports:not([data-copy-ready]) :is(button, small) { display: none; }
+  .reading-actions :is(button, a) { display: inline-flex; align-items: center; }
   textarea { width: 100%; padding: .5rem; }
 </style>

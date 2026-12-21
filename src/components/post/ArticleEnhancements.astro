@@ -7,6 +7,10 @@ import "@/styles/mdx-components.css";
 ---
 <script>
   import "@/toolkit/initMdxComponents";
+  import { initPostInteractions } from "@/toolkit/posts/postInteractions";
+
+  const root = document.querySelector<HTMLElement>(".post-content[data-public-post]");
+  if (root) initPostInteractions(root);
 </script>
 <div hidden>
   <CodeBlock client:idle />

@@ -89,7 +89,7 @@ try {
   rmSync(invalid);
   run("run", "build");
   run("run", "check:site");
-  for (const file of globSync("dist/**/*.{html,xml}", { cwd: root })) {
+  for (const file of globSync("dist/**/*.{html,xml,md,txt}", { cwd: root })) {
     assert.doesNotMatch(
       readFileSync(join(root, file), "utf8"),
       /PrivateMomentCanary|PrivateLinkCanary|InvalidPostCanary|这是一篇加密文章的测试内容/,

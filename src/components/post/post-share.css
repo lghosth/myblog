@@ -1,3 +1,8 @@
+astro-island[ssr] .post-share__actions,
+astro-island[ssr] .post-share__desc {
+  display: none;
+}
+
 .post-share {
   margin: 2rem 0 1.5rem;
   padding: 1.125rem;
@@ -26,7 +31,7 @@
 
 .post-share__eyebrow {
   margin: 0 0 0.25rem;
-  color: var(--color-blue);
+  color: var(--post-action-color);
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -41,7 +46,7 @@
 
 .post-share__desc {
   margin: 0.35rem 0 0;
-  color: var(--grey-5);
+  color: var(--grey-6);
   font-size: 0.9rem;
   line-height: 1.7;
 }
@@ -51,7 +56,7 @@
   max-width: min(100%, 32rem);
   margin-top: 0.45rem;
   overflow: hidden;
-  color: var(--grey-5);
+  color: var(--grey-6);
   font-size: 0.8rem;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -78,24 +83,22 @@
   font-size: 0.875rem;
   font-weight: 700;
   cursor: pointer;
-  background: var(--color-blue);
+  background: var(--post-action-color);
   border: 0;
   border-radius: 999rem;
   transition:
     transform 0.2s ease,
-    opacity 0.2s ease,
     box-shadow 0.2s ease;
 }
 
 .post-share__button:hover,
 .post-share__button:focus-visible {
-  opacity: 0.9;
   transform: translateY(-0.0625rem);
   box-shadow: 0 0.5rem 1.25rem color-mix(in srgb, var(--color-blue) 24%, transparent);
 }
 
 .post-share__button--secondary {
-  color: var(--color-blue);
+  color: var(--post-action-color);
   background: color-mix(in srgb, var(--color-blue) 12%, var(--grey-0));
 }
 
@@ -107,6 +110,7 @@
 
 .post-share__qr {
   display: inline-flex;
+  max-width: 100%;
   flex-direction: column;
   gap: 0.625rem;
   align-items: center;
@@ -119,13 +123,14 @@
 .post-share__qr img {
   display: block;
   width: 12rem;
-  height: 12rem;
+  max-width: 100%;
+  height: auto;
 }
 
 .post-share__qr p,
 .post-share__qr-placeholder {
   margin: 0;
-  color: var(--grey-5);
+  color: var(--grey-6);
   font-size: 0.85rem;
 }
 

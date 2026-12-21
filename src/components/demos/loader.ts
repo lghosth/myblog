@@ -24,6 +24,7 @@ class TechnicalDemo extends HTMLElement {
     const load = async () => {
       if (!details.open || unmount || body.hasAttribute("aria-busy")) return;
       body.setAttribute("aria-busy", "true");
+      body.textContent = "正在加载本地演示…";
       try {
         const { mount } = await demos[name]();
         if (controller.signal.aborted) return;

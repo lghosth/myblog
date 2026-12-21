@@ -26,8 +26,11 @@ test("@regression 页脚计时、标题恢复与点击特效", async ({ page }) 
   });
   await expect(page).toHaveTitle("欢迎回来。");
   await expect(page).toHaveTitle(title);
-  await page.mouse.click(10, 200);
   const canvas = page.locator('body > canvas[aria-hidden="true"]');
+  await page.mouse.click(10, 200);
+  await expect(canvas).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.mouse.click(10, 200);
   await expect(canvas).toHaveCount(1);
   await expect(canvas).toHaveCount(0);
 });

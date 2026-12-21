@@ -26,4 +26,7 @@ test("@critical 加密文章错误密码提示且正确密码可解锁", async (
 
   await expect(page.locator(".encrypted-content")).toContainText("AES-GCM");
   await expect(page.locator(".encrypted-content")).toContainText("加密功能说明");
+  await expect(
+    page.locator("[data-reader-post], .reading-tools, .post-copy-anchor, .post-selection-actions"),
+  ).toHaveCount(0);
 });
