@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PREVIEW_HOST = "127.0.0.1";
-const PREVIEW_PORT = 4173;
+const PREVIEW_PORT = process.env.BLOG_FIXTURES ? 4174 : 4173;
 const BASE_URL = `http://${PREVIEW_HOST}:${PREVIEW_PORT}`;
 
 export default defineConfig({
@@ -17,16 +17,17 @@ export default defineConfig({
   outputDir: "test-results",
   use: {
     baseURL: BASE_URL,
-    // 禁用 view transition，避免 cross-document 导航后 #loading 遮罩永不隐藏导致点击被遮挡
+    // 默认减少过渡效果，加载动画用例单独开启。
     contextOptions: { reducedMotion: "reduce" },
     trace: "on-first-retry",
     screenshot: "only-on-failure",
     video: "retain-on-failure",
   },
   webServer: {
-    command: `pnpm exec astro preview --host ${PREVIEW_HOST} --port ${PREVIEW_PORT}`,
+    // 保持预览前台运行，交给 Playwright 管理生命周期，不接管已有的开发预览。
+    command: `pnpm exec astro preview --ignore-lock --host ${PREVIEW_HOST} --port ${PREVIEW_PORT}`,
     url: BASE_URL,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 120_000,
   },
   projects: [

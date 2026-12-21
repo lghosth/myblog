@@ -194,10 +194,11 @@ layout: {
 
 欢迎提交 PR，本项目会使用以下工作流检查代码：
 
-- **静态检查**：Oxlint 代码检查（`pnpm run lint:ci`）、Oxfmt 格式化检查（`pnpm run format:ci`）、Astro 类型与内容检查（`pnpm run check`）、Vitest 单元测试（`pnpm run test`）、部署配置一致性校验（`pnpm run config:deploy:check`）
-- **构建与链接检查**：站点构建（`pnpm run build`）与离线死链检查（[Lychee](https://lychee.cli.rs/)）
-- **E2E 测试**：基于 Playwright 的多层级端到端测试（Smoke、Critical、Regression）
-- **Lighthouse CI**：页面性能断言（Performance >= 0.92，Accessibility >= 0.9，Best Practices >= 0.95，SEO >= 0.95）
+1. 依次运行 `pnpm run format:ci`、`pnpm run check`、`pnpm run lint:ci` 和 `pnpm run test`。首次检出时，`check` 会生成 Oxlint 所需的 Astro 类型。
+2. 运行 `pnpm run build` 和 `pnpm run check:site`，检查正式站点的元数据与站点地图。
+3. 首次使用先运行 `pnpm exec playwright install --only-shell chromium`。使用 `pnpm run e2e:production` 检查正式构建，使用 `pnpm run e2e` 在临时副本中构建示例站点并执行全部浏览器测试。也可用 `e2e:smoke`、`e2e:critical` 或 `e2e:regression` 分组测试。副本退出时清理，部署只使用正式构建目录。
+
+发布图片时，`pnpm run images:publish <slug> <文章路径>` 默认只预览映射。添加 `--write` 后才会在干净的图床 main 分支上转换、提交和推送图片，成功后回写文章。
 
 如果出现未通过 CI 的情况也可提交 PR，我们会协助修改
 

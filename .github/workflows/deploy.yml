@@ -3,12 +3,12 @@ name: Deploy Astro to GitHub Pages
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 jobs:
   build:
@@ -17,9 +17,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -31,18 +28,41 @@ jobs:
           cache: pnpm
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --strict-peer-dependencies
+
+      - name: Validate project
+        run: |
+          pnpm run format:ci
+          # 首次检出时先生成 Astro 类型，供类型感知的 Oxlint 使用。
+          pnpm run check
+          pnpm run lint:ci
+          pnpm run test
 
       - name: Build site
         run: pnpm run build
 
+      - name: Verify production output
+        run: pnpm run check:site
+
+      - name: Run production and fixture browser tests
+        run: |
+          pnpm exec playwright install --with-deps --only-shell chromium
+          pnpm run e2e:production
+          pnpm run e2e
+
       - name: Upload Pages artifact
+        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:
           path: ./dist
 
   deploy:
     needs: build
+    if: github.event_name != 'pull_request'
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
     runs-on: ubuntu-latest
 
     environment:
@@ -50,6 +70,9 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

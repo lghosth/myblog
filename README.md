@@ -198,10 +198,11 @@ The right sidebar is shown only on wide screens (desktop). On mobile, the origin
 
 Pull requests are welcome. The project uses the following workflows to validate changes:
 
-- **Static Checks**: Oxlint (`pnpm run lint:ci`), Oxfmt (`pnpm run format:ci`), Astro check (`pnpm run check`), Vitest unit tests (`pnpm run test`), and deploy config consistency checks (`pnpm run config:deploy:check`)
-- **Build & Link Verification**: Site build (`pnpm run build`) and offline dead link check ([Lychee](https://lychee.cli.rs/))
-- **E2E Testing**: Multi-level end-to-end tests powered by Playwright (Smoke, Critical, Regression)
-- **Lighthouse CI**: Page performance assertions (Performance >= 0.92, Accessibility >= 0.9, Best Practices >= 0.95, SEO >= 0.95)
+1. Run `pnpm run format:ci`, `pnpm run check`, `pnpm run lint:ci` and `pnpm run test` in order. Astro generates the types needed by Oxlint during `check`.
+2. Run `pnpm run build` and `pnpm run check:site` to verify the production metadata and sitemap.
+3. Install Chromium once with `pnpm exec playwright install --only-shell chromium`. Run `pnpm run e2e:production` on the production build. Use `pnpm run e2e` for all browser tests or select `e2e:smoke`, `e2e:critical` or `e2e:regression`. Each command builds sample posts in a temporary copy and cleans it up on exit. Only the production build goes to Pages.
+
+Preview image mappings with `pnpm run images:publish <slug> <post-path>`. Add `--write` to convert, commit and push images on a clean main branch in the image repository and update the post after success.
 
 If CI does not pass, you can still submit a PR and we will help improve it.
 
