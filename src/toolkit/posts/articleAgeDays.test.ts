@@ -30,3 +30,22 @@ it("只接受从首发至今的复验，按实际时刻计算完整天数", () =
   expect(articleAgeDays(dates.verifiedAt!, 180, now - 1)).toBeUndefined();
   expect(articleAgeDays(dates.verifiedAt!, 180, now)).toBe(181);
 });
+
+it("纯日期复验从 UTC+8 当天生效，显示日期仍为 UTC 原日", () => {
+  const date = new Date("2026-01-01");
+  const verifiedAt = new Date("2026-02-01");
+  const start = Date.parse("2026-02-01T00:00:00+08:00");
+  for (const value of ["2026-02-01", "'2026-02-01'", '"2026-02-01"']) {
+    const source = () => `---\r\nverifiedAt: ${value} # 复验\r\n---\r\n正文`;
+    expect(articleDates({ date, verifiedAt }, start - 1, source).verifiedAt).toBeUndefined();
+    expect(articleDates({ date, verifiedAt }, start, source).verifiedAt).toEqual(verifiedAt);
+  }
+});
+
+it("显式 UTC 零点不能提前生效，正文中的日期也不参与判断", () => {
+  const date = new Date("2026-01-01");
+  const verifiedAt = new Date("2026-02-01T00:00:00Z");
+  const source = () => `---\nverifiedAt: ${verifiedAt.toISOString()}\n---\nverifiedAt: 2026-02-01`;
+  expect(articleDates({ date, verifiedAt }, +verifiedAt - 1, source).verifiedAt).toBeUndefined();
+  expect(articleDates({ date, verifiedAt }, +verifiedAt, source).verifiedAt).toEqual(verifiedAt);
+});

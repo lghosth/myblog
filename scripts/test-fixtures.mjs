@@ -52,6 +52,11 @@ try {
         : "draft: false";
     writeFileSync(path, text.replace(/^draft: true/m, metadata));
   }
+  // 用三个现有样例覆盖中间章节同时出现两个导航链接的布局。
+  appendFileSync(
+    join(root, "src/content/reading.ts"),
+    '\ntopics.push({ slug: "fixture", title: "样例", description: "", ids: ["hello-world", "getting-started", "image-zoom-test"] });\n',
+  );
   // 仅在隔离副本中让草稿和加密正文引用系列首篇，验证它们不会成为公开反链。
   for (const fixture of ["encrypted-test.md", "sticky-example.md"]) {
     appendFileSync(

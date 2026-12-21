@@ -18,7 +18,14 @@ export function buildBacklinks(
       const url = URL.parse(anchor.getAttribute("href") ?? "", base);
       if (url?.origin !== base.origin || !url.pathname.startsWith("/posts/")) continue;
       try {
-        const target = decodeURI(url.pathname.slice("/posts/".length)).replace(/\/$/, "");
+        const segments = url.pathname
+          .slice("/posts/".length)
+          .replace(/\/$/, "")
+          .split("/")
+          .map(decodeURIComponent);
+        // 与 toPostHref 的逐段编码对应，不能将 %2F 当成子目录边界。
+        if (segments.some((segment) => segment.includes("/"))) continue;
+        const target = segments.join("/");
         if (target !== id && sources.has(target)) targets.add(target);
       } catch {
         // 忽略百分号转义不完整的链接。

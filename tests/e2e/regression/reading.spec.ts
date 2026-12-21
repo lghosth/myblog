@@ -10,7 +10,7 @@ test("@regression 专题按阅读顺序串联两篇文章，保留全站翻篇�
   await entry.focus();
   await entry.press("Enter");
   await expect(page).toHaveURL("/series/");
-  await page.locator("#main .reading-card").click();
+  await page.locator(`#main .reading-card[href="${topic}"]`).click();
   await expect(page).toHaveURL(topic);
   const chapters = page.getByRole("list", { name: "系列文章" });
   await expect(chapters.locator("time")).toHaveText(["2026-04-24", "2026-09-04"]);

@@ -72,3 +72,23 @@ describe("正文反向链接", () => {
     expect(links.get("end")).toEqual([sources.get("other")]);
   });
 });
+
+it("反链逐段解码特殊字符，编码斜杠不能变成目录分隔符", () => {
+  const id = "笔记/C++?#%";
+  const entries = publicSources([post("start"), post(id), post("guide/intro"), post("a+b")]);
+  const html = new Map([
+    [
+      "start",
+      `
+    <a href="${entries.get(id)!.href}?from=post#part">保留字符</a>
+    <a href="/posts/a+b/">原始加号</a>
+    <a href="/posts/a%2Bb/">编码加号</a>
+    <a href="/posts/guide%2Fintro/">编码分隔符</a>
+    <a href="/posts/a%252Bb/">不能重复解码</a>
+  `,
+    ],
+  ]);
+  const links = buildBacklinks(entries, html, "https://example.org/");
+  expect([...links.keys()]).toEqual([id, "a+b"]);
+  expect(links.get("a+b")).toEqual([entries.get("start")]);
+});

@@ -95,3 +95,22 @@ test("@regression 隔离样例按 UTC 显示修订、复验，并按复验时刻
   await page.goto(POSTS.encryptedTest);
   await expect(page.locator('meta[property="og:image"],a[href*="myblog/issues"]')).toHaveCount(0);
 });
+
+for (const width of [320, 1280]) {
+  test(`@regression 系列中间章节的上下篇在 ${width}px 分行显示`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(POSTS.gettingStarted);
+    const nav = page.getByRole("navigation", { name: "系列导航" });
+    const previous = nav.getByRole("link", { name: /系列上一篇/ });
+    const next = nav.getByRole("link", { name: /系列下一篇/ });
+    await expect(previous).toHaveAttribute("href", POSTS.helloWorld);
+    await expect(next).toHaveAttribute("href", POSTS.imageZoomTest);
+
+    await page.evaluate(() => document.fonts.ready);
+    await expect(previous).toBeVisible();
+    await expect(next).toBeVisible();
+    const first = await previous.boundingBox();
+    const second = await next.boundingBox();
+    expect(second!.y).toBeGreaterThanOrEqual(first!.y + first!.height);
+  });
+}

@@ -1,4 +1,5 @@
 ---
+import { readFileSync } from "node:fs";
 import IssueLink from "@/components/IssueLink.astro";
 import { correctionIssue } from "@/toolkit/posts/issues";
 import { articleDates } from "@/toolkit/posts/articleAgeDays";
@@ -246,7 +247,9 @@ const siteName = themeConfig.siteName || "Site";
 
 // Current post path (trailing slash required by project routing)
 const postPath = toPostHref(post.id);
-const { date, updated, verifiedAt } = articleDates(post.data);
+const { date, updated, verifiedAt } = articleDates(post.data, Date.now(), () =>
+  post.filePath ? readFileSync(post.filePath, "utf8") : "",
+);
 const shareImage = isEncrypted ? undefined : new URL(toShareImageHref(post.id), Astro.site);
 
 // Build permalink
