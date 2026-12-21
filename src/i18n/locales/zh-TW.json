@@ -164,6 +164,8 @@
     "in": "在"
   },
   "search": {
+    "loadFailed": "搜尋載入失敗",
+    "reload": "重新整理",
     "devModeSkipped": "目前為開發模式，已跳過 Pagefind 載入。",
     "buildHint": "請先執行建置（含索引生成）後，再預覽站內搜尋效果。"
   },

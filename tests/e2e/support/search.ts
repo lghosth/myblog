@@ -16,15 +16,8 @@ export async function openSearchDialog(page: Page) {
     return searchDialog;
   }
 
-  // SearchPage 使用 client:idle 水合：等待其完成注册 pagefind-input，
-  // 确保键盘/点击监听器已挂载。
-  await page
-    .waitForFunction(
-      () => typeof customElements !== "undefined" && Boolean(customElements.get("pagefind-input")),
-      undefined,
-      { timeout: 5000 },
-    )
-    .catch(() => {});
+  // 组件水合后才注册快捷键，Pagefind 本身会在打开面板时按需加载。
+  await expect(page.locator("astro-island:not([ssr]) .search-shell")).toBeAttached();
 
   // 优先使用 Ctrl/Cmd+K 快捷键打开（SearchPage 中是「打开」语义，单边触发，
   // 不会与 #search 按钮的 toggle 语义叠加导致开/关交替）。

@@ -35,6 +35,7 @@ interface PagefindFocusable extends HTMLElement {
 function SearchPage(props: SearchPageProps) {
   const t = getT(currentLocale);
 
+  const [loadFailed, setLoadFailed] = createSignal(false);
   const [internalVisible, setInternalVisible] = createSignal(false);
   const [rendered, setRendered] = createSignal(false);
   const [animatedVisible, setAnimatedVisible] = createSignal(false);
@@ -47,11 +48,14 @@ function SearchPage(props: SearchPageProps) {
   const visible = () => (props.selector ? internalVisible() : Boolean(props.showSearch));
 
   async function initPagefindComponentUi() {
-    if (isDev || customElements.get("pagefind-input")) return;
+    if (isDev) return;
+    setLoadFailed(false);
 
     try {
-      await import("@pagefind/component-ui");
+      if (!customElements.get("pagefind-input")) await import("@pagefind/component-ui");
+      if (visible()) focusSearchInput();
     } catch (error) {
+      setLoadFailed(true);
       console.warn("Pagefind Component UI 初始化失败：", error);
     }
   }
@@ -81,16 +85,15 @@ function SearchPage(props: SearchPageProps) {
     }
   }
 
-  async function focusSearchInput() {
+  function focusSearchInput() {
     if (typeof window === "undefined") return;
     if (isDev) return;
 
-    // 等待 pagefind-input 自定义元素完成升级，确保 focus() 委托到内部 input
-    if (typeof customElements !== "undefined" && !customElements.get("pagefind-input")) {
-      await customElements.whenDefined("pagefind-input");
-    }
+    if (!customElements.get("pagefind-input")) return;
 
     window.requestAnimationFrame(() => {
+      // 页面脚本下载或动画期间用户可能已关掉面板。
+      if (!visible()) return;
       const inputComponent = panelElement?.querySelector<PagefindFocusable>("pagefind-input");
 
       if (!inputComponent || typeof inputComponent.focus !== "function") {
@@ -114,6 +117,11 @@ function SearchPage(props: SearchPageProps) {
 
       if (element) {
         element.addEventListener("click", toggleVisibility);
+        element.dataset.searchReady = "true";
+        if (element.dataset.searchPending) {
+          delete element.dataset.searchPending;
+          openSearch();
+        }
       } else {
         console.warn("Invalid selector provided for PagefindSearch component.");
       }
@@ -125,8 +133,8 @@ function SearchPage(props: SearchPageProps) {
 
       if (isSearchShortcut && !isEditableTarget(event.target)) {
         event.preventDefault();
-        openSearch();
-        void focusSearchInput();
+        if (visible()) focusSearchInput();
+        else openSearch();
         return;
       }
 
@@ -152,6 +160,7 @@ function SearchPage(props: SearchPageProps) {
     onCleanup(() => {
       clearHideTimeout();
       element?.removeEventListener("click", toggleVisibility);
+      if (element) delete element.dataset.searchReady;
       window.removeEventListener("keydown", handleKeydown);
       observer.disconnect();
     });
@@ -195,12 +204,6 @@ function SearchPage(props: SearchPageProps) {
     }
   });
 
-  // 打开时聚焦搜索输入框
-  createEffect(() => {
-    if (!visible()) return;
-    void focusSearchInput();
-  });
-
   // 打开时锁定 body 滚动
   createEffect(() => {
     if (typeof document === "undefined" || !visible()) return;
@@ -217,6 +220,7 @@ function SearchPage(props: SearchPageProps) {
     <div
       class={`search-shell ${animatedVisible() ? "search-shell-visible" : ""}`}
       hidden={!rendered()}
+      inert={!visible()}
       aria-hidden={!animatedVisible()}
       data-pf-theme={pagefindTheme()}
     >
@@ -250,7 +254,15 @@ function SearchPage(props: SearchPageProps) {
         </button>
 
         <div class="search-panel__body">
-          {isDev ? (
+          {loadFailed() ? (
+            <div class="dev-tip" role="alert">
+              {t("search.loadFailed")} ·{" "}
+              <button type="button" onClick={() => window.location.reload()}>
+                {t("search.reload")}
+              </button>{" "}
+              · <a href="/archives/">{t("nav.archives")}</a>
+            </div>
+          ) : isDev ? (
             <div class="dev-tip">
               {t("search.devModeSkipped")}
               <br />

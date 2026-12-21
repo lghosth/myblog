@@ -95,3 +95,25 @@ test("@regression 打开搜索面板时页面主体不应因滚动条消失而�
     })
     .toBe(beforeOpen);
 });
+
+test("@regression 搜索组件延迟加载时保留第一次点击", async ({ page }) => {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/SearchPage.*.js", async (route) => {
+    await gate;
+    await route.continue();
+  });
+  await page.goto(ROUTES.home, { waitUntil: "domcontentloaded" });
+  const button = page.locator("#search");
+  try {
+    await button.click();
+    await expect(button).toHaveAttribute("data-search-pending", "true");
+  } finally {
+    release();
+  }
+  await expect(page.locator("pagefind-input input")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Search" })).toBeHidden();
+});

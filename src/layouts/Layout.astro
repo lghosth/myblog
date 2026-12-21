@@ -190,6 +190,15 @@ const showPlayer = Boolean(player?.enable && player.urls?.length);
       navLinks={navLinks}
       clickToggleCallback={() => void 0}
     />
+    <script is:inline>
+      // 首屏导航先于搜索组件可用，保留水合前的首次点击。
+      (() => {
+        const button = document.getElementById("search");
+        button?.addEventListener("click", () => {
+          if (!button.dataset.searchReady) button.dataset.searchPending = "true";
+        }, { once: true });
+      })();
+    </script>
     <SearchPage client:idle selector="#search" />
     <Loading />
     <div id="container">

@@ -1,4 +1,4 @@
-<div id="loading">
+<div id="loading" hidden aria-hidden="true">
   <div class="cat">
     <div class="body"></div>
     <div class="head">
@@ -389,26 +389,25 @@
     }
   }
 
-  #loading.hidden {
+  #loading[hidden] { display: none; }
+  #loading.is-leaving {
     opacity: 0;
     pointer-events: none;
   }
 </style>
 
-<script>
-  const MINIMUM_LOADING_TIME = 500;
-
-  // TODO: 仅在第一次访问时显示加载动画
-  window.addEventListener("DOMContentLoaded", () => {
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        const loading = document.querySelector("#loading");
-        if (!loading) return;
-
-        setTimeout(() => {
-          loading.classList.add("hidden");
-        }, MINIMUM_LOADING_TIME);
-      });
-    });
-  });
+<script is:inline>
+  // 仅在脚本可执行时展示，网络或其他脚本异常时也能自动退出。
+  (() => {
+    const el = document.getElementById("loading");
+    if (!el || document.readyState !== "loading" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const hide = () => { el.hidden = true; };
+    const timeout = setTimeout(hide, 2500);
+    document.addEventListener("DOMContentLoaded", () => {
+      clearTimeout(timeout);
+      el.classList.add("is-leaving");
+      setTimeout(hide, 400);
+    }, { once: true });
+    el.hidden = false;
+  })();
 </script>

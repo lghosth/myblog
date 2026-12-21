@@ -7,11 +7,27 @@ const config = themeConfig.articleAgeWarning;
 const days = config && articleAgeDays(Astro.props.date, config.maxAgeDays ?? 180);
 const message = config?.message ?? "这篇文章发布较早，内容可能已过时，请结合当前情况判断。";
 ---
-{days != null && (
-  <aside class="article-age-warning">
-    <span>⚠️ {message}（发布于 {days} 天前）</span>
+{config && (
+  <aside class="article-age-warning" hidden={days == null} data-pagefind-ignore
+    data-date={Astro.props.date.toISOString()} data-limit={config.maxAgeDays ?? 180}>
+    <span>⚠️ {message}（发布于 <span data-age>{days}</span> 天前）</span>
   </aside>
 )}
+<script>
+  import { articleAgeDays } from "@/toolkit/posts/articleAgeDays";
+  const warning = document.querySelector<HTMLElement>(".article-age-warning");
+  const age = warning?.querySelector("[data-age]");
+  if (warning && age && warning.dataset.date) {
+    const date = new Date(warning.dataset.date);
+    const refresh = () => {
+      const days = articleAgeDays(date, Number(warning.dataset.limit));
+      warning.hidden = days == null;
+      age.textContent = String(days ?? "");
+    };
+    refresh();
+    document.addEventListener("visibilitychange", refresh);
+  }
+</script>
 <style>
   .article-age-warning {
     margin: 1rem 0;

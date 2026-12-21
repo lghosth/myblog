@@ -666,6 +666,15 @@
    Tables
    ============================================ */
 
+/* Markdown 直接输出的宽表格只在表格内部滚动。 */
+@media (max-width: 768px) {
+  .md .post-content > table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}
+
 .table-container {
   overflow: auto;
 }

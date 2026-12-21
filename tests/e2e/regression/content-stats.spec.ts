@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test";
-import { ROUTES } from "../support/routes";
+import { POSTS, ROUTES } from "../support/routes";
 import { openSearchDialog } from "../support/search";
 
 async function readArticleStats(meta: Locator) {
@@ -58,4 +58,19 @@ test("搜索面板首次打开时才加载搜索资源 @regression", async ({ pa
       ),
     )
     .not.toBe("");
+});
+
+test("@regression 手机端宽表格可独立滚动，正文不会横向溢出", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(POSTS.aiWorkflow);
+  const table = page.locator(".post-content > table").first();
+  await expect(table).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  expect(
+    await table.evaluate((el) => {
+      el.scrollLeft = 30;
+      return el.scrollLeft > 0;
+    }),
+  ).toBe(true);
 });
