@@ -1,5 +1,7 @@
 ---
 import type { CollectionEntry } from "astro:content";
+import ImageZoom from "./ImageZoom";
+import "@/styles/image-zoom.css";
 import MomentCard from "./MomentCard.astro";
 import { t } from "@/i18n";
 
@@ -10,6 +12,7 @@ interface Props {
 const { moments } = Astro.props;
 ---
 
+{moments.some(({ data }) => data.images?.length) && <ImageZoom client:idle />}
 <div class="moments-wrapper">
   <div class="moments-timeline">
     {

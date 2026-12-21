@@ -27,6 +27,7 @@ import { wrapRenderedImages } from "@/toolkit/wrapRenderedImages";
 import { wrapCodeGroups } from "@/toolkit/wrapCodeGroups";
 import { wrapExternalLinks } from "@/toolkit/wrapExternalLinks";
 
+import ArticleEnhancements from "@/components/post/ArticleEnhancements.astro";
 import "@/styles/post.css";
 
 import katexStyles from "katex/dist/katex-swap.min.css?url";
@@ -376,11 +377,12 @@ const postMeta = {
     />
 
     {
-      !isEncrypted && (
+      !isEncrypted && themeConfig.walineComments?.serverURL?.trim() && (
         <div id="comments" class="comment">
           <WalineComments />
         </div>
       )
     }
   </Fragment>
+  <ArticleEnhancements />
 </Layout>

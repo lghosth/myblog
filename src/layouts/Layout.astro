@@ -4,7 +4,6 @@ import Brand from "@/components/Brand.astro";
 import HeaderCover from "@/components/HeaderCover.astro";
 import Waves from "@/components/Waves.astro";
 import { getCollection } from "astro:content";
-import { shuffle } from "es-toolkit/array";
 import type {
   TocItem,
   RelatedPost,
@@ -21,14 +20,9 @@ import "@/styles/style.css";
 import "@/styles/navbar.css";
 import "@/styles/sidebar.css";
 import "@/styles/widgets.css";
-import "@/styles/category-card.css";
 import "@/styles/floating-toolbar.css";
-import "@/styles/about-dialog.css";
 import "@/styles/search-page.css";
-import "@/styles/image-zoom.css";
 import "@/styles/header-cover.css";
-import "@/styles/code-block-light.css";
-import "@/styles/mdx-components.css";
 
 import Loading from "@/components/Loading.astro";
 import { covers, resolveFixedCover } from "@/components/Images.astro";
@@ -116,7 +110,7 @@ const latestMoment = shouldComputeRightSidebarRecentMoments
   ? latestSidebarMoment(await getCollection("moments"))
   : undefined;
 const rightSidebarPosts = shouldComputeRightSidebarRandomPosts
-  ? shuffle(createSidebarPosts(posts))
+  ? createSidebarPosts(posts)
   : [];
 const rightSidebarTagCloud = shouldComputeRightSidebarTagCloud
   ? generateTagCloud(
@@ -153,8 +147,6 @@ const siteState = {
 const widgetPosts = widgetsConfig.randomPosts !== false ? createWidgetPosts(posts) : [];
 
 // Import custom elements definitions
-import CodeBlock from "@/components/CodeBlock";
-import ImageZoom from "@/components/ImageZoom";
 import SearchPage from "@/components/search/SearchPage";
 import Analytics from "@/components/Analytics.astro";
 import MusicPlayer from "@/components/MusicPlayer";
@@ -239,13 +231,6 @@ const showPlayer = Boolean(player?.enable && player.urls?.length);
         </ActiveLayout>
       </main>
       <Footer {totalWords} config={footerConfig} {siteName} author={sidebarConfig.author || ""} />
-    </div>
-    <script>
-      import "@/toolkit/initMdxComponents";
-    </script>
-    <div class="hidden">
-      <CodeBlock client:idle />
-      <ImageZoom client:idle />
     </div>
     <FloatingToolbar client:idle hasNyxPlayer={showPlayer} />
     {showPlayer && player && <MusicPlayer client:idle {...player} />}

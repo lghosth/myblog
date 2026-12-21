@@ -119,7 +119,7 @@ function RandomPostsCard(props: {
   icon: string;
   posts: SidebarPost[];
 }) {
-  // 构建时已打乱顺序。先用同一条卡片完成水合，再按本次访问抽选，保证链接和文案同步。
+  // 先用同一条卡片完成水合，再按本次访问抽选，保证链接和文案同步。
   const [post, setPost] = createSignal(props.posts[0]);
   onMount(() => setPost(sample(props.posts)));
 

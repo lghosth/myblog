@@ -1,5 +1,6 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { globSync, readdirSync, readFileSync, unlinkSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import solid from "@astrojs/solid-js";
 import { defineConfig } from "astro/config";
@@ -60,45 +61,36 @@ import { installProcessWarningFilter } from "./src/toolkit/suppressWatcherWarnin
 import themeConfig from "./src/theme.config.ts";
 import { resolveLocale } from "./src/toolkit/i18n/resolveLocale.ts";
 
-// ── sitemap 排除加密文章 ────────────────────────────────────────────────
-// 加密文章内容构建后为密文，不应被搜索引擎收录（页面自身也带 noindex）。
-// sitemap integration 的 filter 拿不到 content collection，这里在配置期
-// 直接扫描 src/posts 的 frontmatter 收集 `encrypted: true` 的文章 slug。
-// 注意：不能使用 new URL("./src/posts", import.meta.url)——config 被 bundle 进
-// prerender chunk 后 import.meta.url 指向 chunk 位置而非项目根，需用 process.cwd()。
-const POSTS_DIR = join(process.cwd(), "src", "posts");
-
-/**
- * @param {string} text 文件全文
- * @returns {boolean} 是否声明 encrypted: true
- */
-function isEncryptedFrontmatter(text) {
-  const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-  if (!match) return false;
-  return /(?:^|\n)encrypted:\s*true\s*(?:#.*)?(?=\n|$)/.test(match[1]);
-}
-
-/** @returns {Set<string>} 加密文章 slug 集合 */
-function collectEncryptedSlugs() {
-  const encrypted = new Set();
-  const walk = (dir) => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const full = join(dir, entry.name);
-      if (entry.isDirectory()) {
-        walk(full);
-      } else if (/\.(md|mdx)$/.test(entry.name)) {
-        const text = readFileSync(full, "utf8");
-        if (isEncryptedFrontmatter(text)) {
-          encrypted.add(relative(POSTS_DIR, full).replace(/\.(md|mdx)$/, ""));
+// 只清理预设封面原图。响应式派生文件、用户图片和 public 资源均不参与删除。
+const noIndexPages = new Set();
+const inspectStaticOutput = {
+  name: "blog-static-output",
+  hooks: {
+    "astro:build:done": ({ dir }) => {
+      const root = fileURLToPath(dir);
+      const assets = join(root, "_astro");
+      const unused = new Set(
+        readdirSync(assets).filter((file) => /^cover-[1-6]\.[\w-]{8}\.avif$/.test(file)),
+      );
+      noIndexPages.clear();
+      for (const file of globSync("**/*.{html,js,css,json,xml,svg}", { cwd: root })) {
+        const html = file.endsWith(".html");
+        if (!html && !unused.size) continue;
+        const text = readFileSync(join(root, file), "utf8");
+        for (const name of unused) if (text.includes(name)) unused.delete(name);
+        if (html && /<meta name="robots" content="noindex/.test(text)) {
+          noIndexPages.add("/" + file.replaceAll("\\", "/").replace(/index\.html$/, ""));
         }
       }
-    }
-  };
-  walk(POSTS_DIR);
-  return encrypted;
-}
+      for (const name of unused) unlinkSync(join(assets, name));
+    },
+  },
+};
 
-const encryptedSlugs = collectEncryptedSlugs();
+const draftFiles = globSync("src/{posts,moments}/**/*.{md,mdx}").filter((file) => {
+  const header = readFileSync(file, "utf8").match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  return header && /^draft:\s*true\s*(?:#.*)?$/m.test(header[1]);
+});
 
 if (themeConfig.diagnostics?.suppressFsWatcherMaxListenersWarning !== false) {
   installProcessWarningFilter();
@@ -122,12 +114,9 @@ export default defineConfig({
       injectReset: true,
     }),
     solid(),
+    inspectStaticOutput,
     sitemap({
-      filter: (url) => {
-        // 排除加密文章（`/posts/<slug>/` 形式）
-        const path = new URL(url).pathname.replace(/^\/+|\/+$/g, "");
-        return !(path.startsWith("posts/") && encryptedSlugs.has(path.slice("posts/".length)));
-      },
+      filter: (url) => !noIndexPages.has(decodeURI(new URL(url).pathname)),
     }),
     mdx(),
     // NOTE: @playform/inline 已移除（2.0 CSS 管线调查定论）：
@@ -139,6 +128,9 @@ export default defineConfig({
   ],
 
   vite: {
+    define: {
+      "import.meta.env.BLOG_LOCALE": JSON.stringify(resolveLocale(themeConfig.locale)),
+    },
     ssr: {
       // AstroContainer 场景：阻止 astro/container 与 @astrojs/mdx 被打入 client bundle。
       // 否则构建期会求值 CLIENT_ENTRY（require.resolve('vite/dist/client/client.mjs')），
@@ -186,12 +178,12 @@ export default defineConfig({
           "src/theme.config.ts",
           `src/i18n/locales/${resolveLocale(themeConfig.locale)}.json`,
         ],
-        ignore: ["**/*.test.*", "**/*.d.ts"],
+        ignore: ["**/*.test.*", "**/*.d.ts", ...draftFiles],
         // 默认按较小的分片拆分，导致中文首页并发请求大量字体文件。
-        subsetChunkSize: 640,
+        subsetChunkSize: 1200,
         chunkSize: 256 * 1024,
         css: {
-          fontDisplay: "optional",
+          fontDisplay: "swap",
         },
       }),
       esToolkitPlugin(),

@@ -1,0 +1,14 @@
+---
+import CodeBlock from "@/components/CodeBlock";
+import ImageZoom from "@/components/ImageZoom";
+import "@/styles/image-zoom.css";
+import "@/styles/code-block-light.css";
+import "@/styles/mdx-components.css";
+---
+<script>
+  import "@/toolkit/initMdxComponents";
+</script>
+<div hidden>
+  <CodeBlock client:idle />
+  <ImageZoom client:idle />
+</div>

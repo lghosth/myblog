@@ -7,7 +7,7 @@
 同时部分平台无法正确识别 ts 中导入的 avif，所以使用 astro 文件导出
 */
 
-import { sample } from "es-toolkit";
+import { defaultCover } from "@/toolkit/posts/defaultCover";
 import type { Post } from "@/toolkit/posts/types";
 import type { ImageMetadata } from "astro";
 
@@ -54,7 +54,7 @@ export function getPostCover(
   }
 
   const defaultCovers = Covers?.length ? Covers : covers;
-  return sample(defaultCovers)!;
+  return defaultCover(post.id ?? "", defaultCovers);
 }
 
 export const avatar = avatarImg;

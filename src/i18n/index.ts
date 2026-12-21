@@ -18,12 +18,27 @@ export type Locale = ResolvedLocale;
 type LocaleMessages = typeof en;
 
 // Resources type
-const resources = {
-  "zh-CN": { translation: zhCN },
-  "zh-TW": { translation: zhTW },
-  ja: { translation: ja },
-  en: { translation: en },
-} as const satisfies Record<ResolvedLocale, { translation: LocaleMessages }>;
+// 服务端和测试保留全量词典，浏览器仅打包主题当前语言。
+const resources: Record<string, { translation: LocaleMessages }> =
+  import.meta.env.SSR || import.meta.env.MODE === "test"
+    ? ({
+        "zh-CN": { translation: zhCN },
+        "zh-TW": { translation: zhTW },
+        ja: { translation: ja },
+        en: { translation: en },
+      } as const satisfies Record<ResolvedLocale, { translation: LocaleMessages }>)
+    : {
+        [import.meta.env.BLOG_LOCALE]: {
+          translation:
+            import.meta.env.BLOG_LOCALE === "en"
+              ? en
+              : import.meta.env.BLOG_LOCALE === "ja"
+                ? ja
+                : import.meta.env.BLOG_LOCALE === "zh-TW"
+                  ? zhTW
+                  : zhCN,
+        },
+      };
 
 // Get current locale from theme config
 export const currentLocale = resolveLocale(themeConfig.locale);
@@ -31,7 +46,7 @@ export const currentLocale = resolveLocale(themeConfig.locale);
 /**
  * Initialize i18n with the locale from theme config
  */
-export async function initI18n(locale: Locale = DEFAULT_LOCALE) {
+export async function initI18n(locale: Locale = currentLocale) {
   if (!i18next.isInitialized) {
     await i18next.init({
       lng: locale,
@@ -50,7 +65,7 @@ export async function initI18n(locale: Locale = DEFAULT_LOCALE) {
 /**
  * Get translation function for the configured locale
  */
-export function getT(locale: Locale = DEFAULT_LOCALE) {
+export function getT(locale: Locale = currentLocale) {
   if (!i18next.isInitialized || i18next.language !== locale) {
     // Synchronous init for SSR predictability
     void i18next.init({

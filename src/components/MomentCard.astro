@@ -1,4 +1,5 @@
 ---
+import { resolveImageSrc } from "@/toolkit/images/imageSource";
 import { formatContentDate } from "@/toolkit/posts/contentDate";
 import type { CollectionEntry } from "astro:content";
 import { currentLocale, t } from "@/i18n";
@@ -18,18 +19,6 @@ function formatDate(date: Date): string {
     hour: "2-digit",
     minute: "2-digit",
   });
-}
-
-// 解析图片路径
-function resolveImageSrc(image: unknown): string | undefined {
-  if (typeof image === "string") {
-    return image;
-  }
-  // 如果是 Astro 的 Image 类型，返回 src
-  if (image && typeof image === "object" && "src" in image) {
-    return (image as { src: string }).src;
-  }
-  return undefined;
 }
 
 const images =

@@ -1,4 +1,6 @@
 ---
+import CodeBlock from "@/components/CodeBlock";
+import "@/styles/code-block-light.css";
 import { Code } from "astro:components";
 import Layout from "../../layouts/Layout.astro";
 import FriendLinks from "@/components/friends/FriendLinks.astro";
@@ -45,6 +47,7 @@ const friendsJson = JSON.stringify(friendsSnippet, null, 2);
     <section class="friend-section friend-snippet">
       <h3>友链配置示例</h3>
       <p>添加本站时，请将下面内容追加到自己的 links 配置中。</p>
+      <CodeBlock client:idle />
       <code-block>
         <Code
           code={friendsJson}
@@ -55,7 +58,7 @@ const friendsJson = JSON.stringify(friendsSnippet, null, 2);
       </code-block>
     </section>
     {
-      friendsConfig?.comments && (
+      friendsConfig?.comments && themeConfig.walineComments?.serverURL?.trim() && (
         <section class="friend-section friend-comments" id="comments">
           <h3>评论区</h3>
           <div class="comment">

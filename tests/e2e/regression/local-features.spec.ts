@@ -60,7 +60,7 @@ test("@regression 统计页的三个图表响应屏宽", async ({ page }) => {
 test("@regression 文章提示与可选组件默认状态", async ({ page }) => {
   await page.goto(POSTS.aiWorkflow);
   await expect(page.locator("article.post .article-age-warning")).toContainText(/发布于 \d+ 天前/);
-  await expect(page.locator("#comments")).toHaveCount(1);
+  await expect(page.locator('#comments, [aria-label="前往评论区"]')).toHaveCount(0);
   await expect(
     page.locator("#waline,#nyx-show-btn,#nyx-play-btn,.ai-summary-card,.ai-similar-posts"),
   ).toHaveCount(0);

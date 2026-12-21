@@ -3,7 +3,7 @@ import { currentLocale, getT } from "@/i18n";
 import { generateRandomBrightColor } from "@/toolkit/tools/generateRandomBrightColor";
 import { getImage } from "astro:assets";
 import { covers } from "../Images.astro";
-import { sample } from "es-toolkit";
+import { defaultCover } from "@/toolkit/posts/defaultCover";
 
 interface NavPost {
   title: string;
@@ -27,7 +27,7 @@ async function navBackground(post?: NavPost) {
   if (nextGradientCover) {
     return `background-image: linear-gradient(to bottom right, ${generateRandomBrightColor()}, ${generateRandomBrightColor()});`;
   }
-  const cover = post.cover || sample(covers);
+  const cover = post.cover || defaultCover(post.slug, covers);
   const url = typeof cover === "string"
     ? cover
     : (await getImage({ src: cover, width: Math.min(720, cover.width), format: "webp", quality: 78 })).src;

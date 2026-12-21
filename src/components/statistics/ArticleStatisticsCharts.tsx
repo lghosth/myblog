@@ -4,11 +4,9 @@ import * as echarts from "echarts/core";
 import { BarChart, LineChart } from "echarts/charts";
 import {
   GridComponent,
-  LegendComponent,
   TitleComponent,
   TooltipComponent,
   type GridComponentOption,
-  type LegendComponentOption,
   type TitleComponentOption,
   type TooltipComponentOption,
 } from "echarts/components";
@@ -18,20 +16,11 @@ import type { BarSeriesOption, LineSeriesOption } from "echarts/charts";
 import type { SitePostStatistics } from "@/toolkit/posts/buildSiteStatistics";
 import { useECharts } from "./use-echarts";
 
-echarts.use([
-  BarChart,
-  LineChart,
-  GridComponent,
-  TooltipComponent,
-  LegendComponent,
-  TitleComponent,
-  CanvasRenderer,
-]);
+echarts.use([BarChart, LineChart, GridComponent, TooltipComponent, TitleComponent, CanvasRenderer]);
 
 type ChartOption = ComposeOption<
   | GridComponentOption
   | TooltipComponentOption
-  | LegendComponentOption
   | TitleComponentOption
   | BarSeriesOption
   | LineSeriesOption
