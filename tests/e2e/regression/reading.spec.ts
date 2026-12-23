@@ -23,8 +23,8 @@ test("@regression 专题按阅读顺序串联三篇文章，保留全站翻篇�
   await expect(nav).not.toContainText("系列上一篇");
   await expect(sources).toHaveCount(2);
   await expect(
-    sources.evaluateAll((links) => links.map((a) => a.getAttribute("href")).sort()),
-  ).resolves.toEqual([third, second].sort());
+    sources.evaluateAll((links) => links.map((a) => a.getAttribute("href"))),
+  ).resolves.toEqual([third, second]);
   await nav.getByText("系列下一篇").click();
   await expect(page).toHaveURL(second);
   await expect(nav).toContainText("第 2 篇 / 共 3 篇");
@@ -34,8 +34,8 @@ test("@regression 专题按阅读顺序串联三篇文章，保留全站翻篇�
   await expect(page.locator(".post-nav a").first()).toBeVisible();
   await expect(sources).toHaveCount(2);
   await expect(
-    sources.evaluateAll((links) => links.map((a) => a.getAttribute("href")).sort()),
-  ).resolves.toEqual([third, "/posts/who-owns-the-automation-layer/"].sort());
+    sources.evaluateAll((links) => links.map((a) => a.getAttribute("href"))),
+  ).resolves.toEqual([third, "/posts/who-owns-the-automation-layer/"]);
   await nav.getByText("系列下一篇").click();
   await expect(page).toHaveURL(third);
   await expect(nav).toContainText("第 3 篇 / 共 3 篇");
