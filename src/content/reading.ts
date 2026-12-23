@@ -1,15 +1,15 @@
 // 顺序由专题编排决定。所有出处在构建时与公开文章集合核对。
 const terminal = "ai-coding-workflow-terminal-tmux";
 const extensions = "ai-coding-workflow-pi-herdr";
+const longHorizon = "ai-coding-workflow-long-horizon-acp";
 
 export const topics = [
   {
     slug: "ai-coding-workflow",
     title: "AI 编程工作流",
     description:
-      "先让 tmux 的窗口标签显示每个 AI 会话的状态，再用 pi 扩展和 herdr 管理多个智能体。",
-    // ai-coding-workflow-long-horizon-acp 当前为 draft，发布后再加入 ids。
-    ids: [terminal, extensions],
+      "先让 tmux 的窗口标签显示每个 AI 会话的状态，再用 pi 扩展和 herdr 管理多个智能体，最后过渡到多会话控制面与工作流编排。",
+    ids: [terminal, extensions, longHorizon],
   },
 ];
 

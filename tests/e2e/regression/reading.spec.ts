@@ -2,9 +2,10 @@ import { expect, test } from "@playwright/test";
 import { POSTS } from "../support/routes";
 
 const second = "/posts/ai-coding-workflow-pi-herdr/";
+const third = "/posts/ai-coding-workflow-long-horizon-acp/";
 const topic = "/series/ai-coding-workflow/";
 
-test("@regression 专题按阅读顺序串联两篇文章，保留全站翻篇并列出真实引用", async ({ page }) => {
+test("@regression 专题按阅读顺序串联三篇文章，保留全站翻篇并列出真实引用", async ({ page }) => {
   await page.goto("/");
   const entry = page.locator('#nav a[href="/series/"]');
   await entry.focus();
@@ -13,24 +14,33 @@ test("@regression 专题按阅读顺序串联两篇文章，保留全站翻篇�
   await page.locator(`#main .reading-card[href="${topic}"]`).click();
   await expect(page).toHaveURL(topic);
   const chapters = page.getByRole("list", { name: "系列文章" });
-  await expect(chapters.locator("time")).toHaveText(["2026-04-24", "2026-09-04"]);
+  await expect(chapters.locator("time")).toHaveText(["2026-04-24", "2026-09-04", "2026-12-04"]);
   await chapters.getByRole("link").first().click();
   await expect(page).toHaveURL(POSTS.aiWorkflow);
   const nav = page.getByRole("navigation", { name: "系列导航" });
   const sources = page.getByRole("region", { name: "引用本文的文章" }).getByRole("link");
-  await expect(nav).toContainText("第 1 篇 / 共 2 篇");
+  await expect(nav).toContainText("第 1 篇 / 共 3 篇");
   await expect(nav).not.toContainText("系列上一篇");
-  await expect(sources).toHaveCount(1);
-  await expect(sources).toHaveAttribute("href", second);
+  await expect(sources).toHaveCount(2);
+  await expect(
+    sources.evaluateAll((links) => links.map((a) => a.getAttribute("href")).sort()),
+  ).resolves.toEqual([third, second].sort());
   await nav.getByText("系列下一篇").click();
   await expect(page).toHaveURL(second);
-  await expect(nav).toContainText("第 2 篇 / 共 2 篇");
-  await expect(nav).not.toContainText("系列下一篇");
+  await expect(nav).toContainText("第 2 篇 / 共 3 篇");
   await expect(nav.locator('a[href="' + POSTS.aiWorkflow + '"]')).toContainText("系列上一篇");
+  await expect(nav.locator('a[href="' + third + '"]')).toContainText("系列下一篇");
   await expect(page.locator(".post-content")).not.toContainText("系列上一篇");
   await expect(page.locator(".post-nav a").first()).toBeVisible();
-  await expect(sources).toHaveCount(1);
-  await expect(sources).toHaveAttribute("href", "/posts/who-owns-the-automation-layer/");
+  await expect(sources).toHaveCount(2);
+  await expect(
+    sources.evaluateAll((links) => links.map((a) => a.getAttribute("href")).sort()),
+  ).resolves.toEqual([third, "/posts/who-owns-the-automation-layer/"].sort());
+  await nav.getByText("系列下一篇").click();
+  await expect(page).toHaveURL(third);
+  await expect(nav).toContainText("第 3 篇 / 共 3 篇");
+  await expect(nav).not.toContainText("系列下一篇");
+  await expect(nav.locator('a[href="' + second + '"]')).toContainText("系列上一篇");
   await nav.getByText(/系列目录/).click();
   await expect(page).toHaveURL(topic);
   await page.goto("/posts/who-owns-the-automation-layer/");

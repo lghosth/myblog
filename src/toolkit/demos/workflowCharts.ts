@@ -65,13 +65,13 @@ export const GOAL_CURVES: Record<
         step: "节点 2",
         label: "续跑攀升",
         tokensWan: 40.8,
-        note: "编译与回归输出持续追加到同一线程。",
+        note: "构建与测试输出持续追加到同一线程。",
       },
       {
         step: "节点 3",
         label: "中段累积",
         tokensWan: 49.5,
-        note: "等待测试资源空闲期间插入了离线核对支线。",
+        note: "等待测试环境空闲期间插入了辅助核对支线。",
       },
       {
         step: "节点 4",
@@ -109,7 +109,7 @@ export const GOAL_CURVES: Record<
         step: "节点 2",
         label: "回归迭代",
         tokensWan: 40.1,
-        note: "核心提速与资源指标已过线，辅助指标差万分之四。",
+        note: "核心指标已过线，一项辅助校验指标仅差极小一点。",
       },
       {
         step: "节点 3",
@@ -212,7 +212,7 @@ export const KETTU_HARNESS: HarnessStatItem[] = [
     label: "Pi",
     total: 12,
     child: 3,
-    role: "轻量杂活主力：查远端进程、重启测试机、核对进度、分批提交。",
+    role: "轻量杂活主力：查远端进程、重启服务、核对进度、分批提交。",
   },
   { id: "opencode", label: "OpenCode", total: 4, child: 0, role: "早期方向头脑风暴与方案对比。" },
   { id: "deepseek", label: "DeepSeek", total: 2, child: 0, role: "轻量工具测试与快速问答。" },
@@ -220,10 +220,10 @@ export const KETTU_HARNESS: HarnessStatItem[] = [
 
 export const KETTU_PROJECTS: ProjectHarnessItem[] = [
   { label: "项目 A", counts: { codex: 27, antigravity: 25, pi: 6, opencode: 1 } },
-  { label: "项目 B", counts: { codex: 21, antigravity: 18, pi: 1, opencode: 3 } },
-  { label: "项目 C", counts: { codex: 21, antigravity: 8, pi: 1 } },
-  { label: "临时调试与查询", counts: { codex: 10, antigravity: 7, pi: 4, deepseek: 2 } },
+  // 脱敏统计：按项目 A / 项目 B 归并展示，不拆分多余项目。
+  { label: "项目 B", counts: { codex: 42, antigravity: 26, pi: 2, opencode: 3 } },
   { label: "个人博客重构", counts: { codex: 11, antigravity: 3 } },
+  { label: "临时调试与查询", counts: { codex: 10, antigravity: 7, pi: 4, deepseek: 2 } },
 ];
 
 export const WORKFLOW_PARALLEL_TIMELINE: WorkflowTimelineItem[] = [

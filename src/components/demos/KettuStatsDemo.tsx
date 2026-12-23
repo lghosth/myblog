@@ -306,7 +306,7 @@ export default function KettuStatsDemo() {
 
         <Match when={tab() === "projects"}>
           <div>
-            <div class="wf-chart-bars" role="group" aria-label="按脱敏项目类型的分布">
+            <div class="wf-chart-bars" role="group" aria-label="按脱敏项目归属的分布">
               <For each={KETTU_PROJECTS}>
                 {(proj, index) => {
                   const sum = projectTotal(proj);
