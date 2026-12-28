@@ -42,8 +42,10 @@ for (const page of pages) {
   one('meta[property="og:title"]', "content");
   assert.ok(!html.includes("charol@example.com"), page);
   const hidden = !!head.querySelector('meta[name="robots"][content*="noindex"]');
-  if (page.startsWith("posts/") && !hidden) {
-    const slug = page.slice("posts/".length, -"/index.html".length);
+  const postMatch = page.match(/^(?:(en)\/)?posts\/(.+)\/index\.html$/);
+  if (postMatch && !hidden) {
+    const [, langPrefix, restSlug] = postMatch;
+    const slug = langPrefix ? `${langPrefix}/${restSlug}` : restSlug;
     const pathToMarkdown = "markdown/" + slug + ".md";
     markdown.add(pathToMarkdown);
     const tools = JSDOM.fragment(html).querySelector(".reading-exports");
@@ -60,7 +62,7 @@ for (const page of pages) {
     const image = new URL(one('meta[property="og:image"]', "content"));
     assert.equal(image.origin, new URL(url).origin, page);
     const path = decodeURIComponent(image.pathname).slice(1);
-    assert.equal(path, page.replace(/^posts\//, "og/").replace(/\/index\.html$/, ".jpg"));
+    assert.equal(path, "og/" + slug + ".jpg", page);
     assert.ok(!images.has(path), page);
     images.add(path);
   } else if (hidden) {

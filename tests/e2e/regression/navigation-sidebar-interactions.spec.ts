@@ -12,7 +12,7 @@ test("@regression 导航栏入口与随机文章按钮可用", async ({ page }) 
 
   await page.goto(ROUTES.home);
   await page.locator('#nav a[href="/random/"]').click();
-  await expect(page).toHaveURL(/\/posts\/[^/]+\/$/);
+  await expect(page).toHaveURL(/\/posts\/.+\/$/);
 });
 
 test("@regression 移动端侧边栏可通过导航按钮与遮罩开关", async ({ page }) => {

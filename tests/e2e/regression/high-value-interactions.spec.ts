@@ -101,7 +101,7 @@ test("@critical 分页与标签/分类列表进入文章后回退，URL与列表
   const pagePostHref = await pagePostLink.getAttribute("href");
   expect(pagePostHref).toBeTruthy();
   await pagePostLink.click();
-  await expect(page).toHaveURL(/\/posts\/[^/]+\/$/);
+  await expect(page).toHaveURL(/\/posts\/.+\/$/);
 
   await page.goBack();
   await expect(page).toHaveURL(ROUTES.page2);
@@ -117,7 +117,7 @@ test("@critical 分页与标签/分类列表进入文章后回退，URL与列表
   const tagPostLink = page.locator(".timeline article.item.normal .title a").first();
   await expect(tagPostLink).toBeVisible();
   await tagPostLink.click();
-  await expect(page).toHaveURL(/\/posts\/[^/]+\/$/);
+  await expect(page).toHaveURL(/\/posts\/.+\/$/);
 
   await page.goBack();
   await expect(page).toHaveURL(tagListingUrl);
@@ -133,7 +133,7 @@ test("@critical 分页与标签/分类列表进入文章后回退，URL与列表
   const categoryPostLink = page.locator(".timeline article.item.normal .title a").first();
   await expect(categoryPostLink).toBeVisible();
   await categoryPostLink.click();
-  await expect(page).toHaveURL(/\/posts\/[^/]+\/$/);
+  await expect(page).toHaveURL(/\/posts\/.+\/$/);
 
   await page.goBack();
   await expect(page).toHaveURL(categoryListingUrl);
