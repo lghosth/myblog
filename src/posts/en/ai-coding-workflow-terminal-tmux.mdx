@@ -1,0 +1,384 @@
+---
+title: "My AI Coding Workflow: From IDE to Terminal, Then to Live tmux Status"
+date: 2026-04-24
+updated: 2026-04-24
+description: "How I built a terminal-first AI coding workflow around Codex, Claude Code, and opencode, and used tmux-ai-cli-status to surface real-time agent status right in tmux window labels."
+cover: https://img.charolron.top/images/posts/ai-coding-workflow-terminal-tmux/cover-6e078e85.webp
+tags:
+  - AI Coding
+  - Workflow
+  - tmux
+  - Codex
+  - Claude Code
+  - opencode
+categories:
+  - Workflow
+draft: false
+summary: "When running several AI CLI sessions side by side, process names alone cannot tell you which window is waiting for confirmation. This post puts tool, repo, and live status straight into tmux window labels and explains how to target background panes and clean up stale labels."
+readingGuide:
+  points:
+    - "Keep one tmux session per project and dedicate one window to each AI CLI so split panes never fight over the same window label."
+    - "Resolve the originating pane via TMUX_PANE or tty first, then rename by window_id so switching focus never renames the wrong window."
+    - "Keep the idle label after a single turn ends; restore automatic renaming on normal exit, and lazily clean up orphaned labels on pane focus changes."
+  terms:
+    pane: "A terminal split inside a tmux window. Hook events fire from a pane, while the status label belongs to the enclosing window."
+    hook: "A CLI lifecycle callback triggered on generation start, permission prompt, or stop, used here to invoke the shared rename script."
+    attention: "The awaiting-confirmation state marked with double exclamation marks (!!). The opencode plugin in this setup does not use this state."
+  advice: "Start with the interactive demo below the status table to compare Stop vs. SessionEnd, then cross-check your own hook script against Section 1 (identifying the real originating pane)."
+  checklist:
+    - "Open a new window in the same repo and confirm current-directory inheritance works."
+    - "Switch focus to another window while a background request fires, and verify only the originating window label updates."
+    - "Compare label recovery across single-turn completion, clean exit, and forced termination."
+similarPosts:
+  - slug: en/ai-coding-workflow-pi-herdr
+    title: "Rebuilding My AI Coding Workflow with pi Extensions and herdr"
+    score: 0.5
+  - slug: en/ai-coding-workflow-long-horizon-acp
+    title: "Evolving Long-Horizon Agent Tasks: From Markdown Relays and Codex /goal Loops to ACP and Kettu"
+    score: 0.4
+---
+
+import TechnicalDemo from "@/components/mdx/TechnicalDemo.astro";
+
+Once you start juggling editor plugins alongside Codex, Claude Code, and opencode, the first thing that falls apart is your workbench. Every tool brings its own UI, keybindings, and session habits. After a few dozen context switches, whatever time the AI saved gets burned hunting for the right window. Editors and AI CLIs will keep changing, so the smartest move is to stabilize the layer underneath them first.
+
+This is Part 1 of my AI coding workflow series. It covers why I moved my primary AI entry point back to the terminal, and how I wired live status for multiple AI CLIs directly into tmux window labels.
+
+<Note type="info" title="Related Repositories">
+  All configs and scripts mentioned here are public: <a href="https://github.com/lghosth/dotfiles" target="_blank" rel="noopener noreferrer">dotfiles</a> holds my daily setup, and <a href="https://github.com/lghosth/tmux-ai-cli-status" target="_blank" rel="noopener noreferrer">tmux-ai-cli-status</a> extracts the standalone status-hook scripts. Feel free to star them if they help.
+</Note>
+
+## Too Many Tools Break the Workbench First
+
+AI coding tools move fast. Today I use Codex for feature work, tomorrow Claude Code for architectural passes, and in another repo I want to try opencode. Each has real strengths, but binding each one to a separate GUI fragments daily work:
+
+- One repo ends up with an editor, a dev server, test runners, and two or three AI sessions scattered around.
+- You switch away to read docs or inspect a diff during a long run, and forget where the agent left off.
+- One session is streaming code, another is blocked on a permission prompt, and a third finished ten minutes ago—you have to click into each one just to find out.
+- IDE plugins feel nice locally, until you SSH into a remote box or spin up a temporary container and lose the whole setup.
+
+Instead of agonizing over which IDE to stay in, it pays to clean up the underlying workbench first.
+
+## Why Move Back to Terminal CLIs
+
+I still keep a graphical editor open, but my primary entry point for calling AI gradually converged on the terminal. Running tests, tailing logs, and checking Git status already live in the shell inside the project directory. Dropping into a repo and launching the tool directly is frictionless:
+
+```bash
+codex
+claude
+opencode
+```
+
+Moving back to the terminal immediately smoothed out several nagging issues:
+
+- **Painless tool switching**: Multiple CLIs sit side by side as equals, without reorganizing muscle memory around one IDE extension.
+- **Context is already there**: Working directory, environment variables, Git branch, and test scripts are shared naturally.
+- **Identical local and remote workflow**: SSH into a server and everything works the exact same way as on your laptop.
+- **Scriptable by default**: Shell scripts, hooks, and terminal configs can plug straight into the workflow.
+
+A bare terminal still has one glaring weakness, though: once you open more than a handful of windows, it all blurs together—which pane belongs to which repo, which agent is still running, and which one needs your sign-off. That calls for a multiplexer built to hold long-lived sessions.
+
+## Why tmux as the Foundation
+
+Most modern terminal emulators ship built-in splits and tabs, and Zellij offers a pleasant out-of-the-box experience. Even so, I stayed with tmux because it is rock-solid and trivially scriptable:
+
+- Its `session / window / pane` hierarchy maps cleanly to per-project workspaces.
+- Closing the terminal or dropping an SSH connection never kills running work; reattaching brings everything back intact.
+- New windows and splits can inherit the current working directory effortlessly.
+- Window titles, status bars, and lifecycle hooks are all exposed to shell scripts with minimal ceremony.
+- Everything lives in dotfiles, ready to replicate on a fresh machine in minutes.
+
+In this model, editors, AI CLIs, test runners, and log tails are all just ordinary processes inside panes, while tmux holds them inside a persistent, scriptable frame.
+
+## Solidifying the Base tmux Config First
+
+Before wiring up status hooks, I fixed four baseline quality-of-life settings.
+
+First, raise the scrollback limit. AI CLIs routinely emit hundreds of lines of analysis, diffs, and build logs, wiping out default scrollback buffers in seconds:
+
+```text
+set -g history-limit 500000
+```
+
+Second, inherit the current directory on new windows and splits so running tests or opening a second CLI never breaks rhythm with another `cd`:
+
+```text
+bind c new-window -c "#{pane_current_path}"
+bind | split-window -h -c "#{pane_current_path}"
+bind - split-window -v -c "#{pane_current_path}"
+```
+
+Third, configure automatic naming for regular windows—idle shells show the directory name, active commands show the process name:
+
+```text
+set -g automatic-rename on
+set -g automatic-rename-format '#{?#{==:#{pane_current_command},bash},#{=24:#{b:pane_current_path}},[#{pane_current_command}]}'
+```
+
+That works well for ordinary programs, but falls short for AI CLIs: seeing `[codex]` tells you nothing about whether it is actively editing files, blocked on a permission prompt, or sitting idle waiting for your next instruction.
+
+Finally, configure session persistence with `tmux-resurrect` and `tmux-continuum`, while explicitly turning off pane-content capture:
+
+```text
+set -g @plugin 'tmux-plugins/tmux-resurrect'
+set -g @plugin 'tmux-plugins/tmux-continuum'
+set -g @resurrect-capture-pane-contents 'off'
+set -g @continuum-restore 'on'
+set -g @continuum-save-interval '15'
+```
+
+AI sessions produce huge amounts of terminal output, which quickly bloats saved pane snapshots. Let tmux restore layouts and directories, and let each CLI manage its own conversation history.
+
+## Putting Live AI Status Directly in Window Labels
+
+With Codex, Claude Code, and opencode running concurrently, one glance at the bottom window list should answer three questions immediately: which CLI is running, which repo it is in, and what state it is in right now.
+
+Here is the label scheme I settled on:
+
+| State | Codex | Claude Code | opencode |
+| --- | --- | --- | --- |
+| Idle / Started | <code>[codex&#58;repo]</code> | <code>[claude&#58;repo]</code> | <code>[opencode&#58;repo]</code> |
+| Thinking / Generating / Tool Call | <code>◈ [codex&#58;repo]</code> | <code>✻ [claude&#58;repo]</code> | <code>⬡ [opencode&#58;repo]</code> |
+| Permission / Needs Attention | <code>!! [codex&#58;repo]</code> | <code>!! [claude&#58;repo]</code> | Not used |
+
+Notice I skipped emoji like `⚠️` for attention states and used plain `!!` instead—under some terminal fonts, emoji inflate tmux status-bar line height and make the bar jump vertically whenever you switch windows. Pure characters stay rock steady.
+
+<TechnicalDemo name="tmux" title="Interactive Demo: Try the tmux Window Labels" lang="en" />
+
+## Designing `tmux-ai-cli-status`
+
+The obvious first idea is wrapping `codex`, `claude`, and `opencode` in shell launcher scripts: rename on startup, restore on exit. I quickly ruled that out—wrappers have to track real binary paths, break when CLI upgrades alter entry points, and get messy around crashes, nested child processes, signals, and environment forwarding.
+
+Instead, I went event-driven: rely on each CLI's native hook or plugin mechanism to push state transitions into a single shared rename script, adding only the thinnest fallback where tmux env vars are unavailable. The pipeline stays short:
+
+```text
+Codex hooks         ┐
+Claude Code hooks   ├─> ai-cli-status-hook.sh ─> tmux rename-window
+opencode plugin     ┘
+```
+
+All three event sources invoke the exact same script:
+
+```bash
+~/.config/tmux/scripts/ai-cli-status-hook.sh codex
+~/.config/tmux/scripts/ai-cli-status-hook.sh claude
+~/.config/tmux/scripts/ai-cli-status-hook.sh opencode
+```
+
+Whenever a new CLI enters the rotation later, I only need to map its lifecycle events onto these same states.
+
+## Config Split and Core Implementation
+
+To avoid hand-copying configs across machines, an initializer (`ai-cli-tmux-init.sh`) manages two files:
+
+```bash
+~/.config/tmux/tmux.conf
+~/.config/tmux/conf.d/ai-cli-status.conf
+```
+
+The main config gets a single `source-file` line, while all status rules stay isolated inside `ai-cli-status.conf`:
+
+```bash
+managed_config="${AI_CLI_TMUX_STATUS_CONF:-$tmux_config_dir/conf.d/ai-cli-status.conf}"
+source_line="source-file -q \"$managed_config\""
+```
+
+That keeps `tmux.conf` clean, makes initialization idempotent, and lets the script reload a live tmux server automatically. The managed config does two things: adds a subtle border tint to active AI panes, and attaches lazy cleanup hooks:
+
+```text
+set-hook -g pane-focus-in "... run-shell -b 'ai-cli-restore-if-stale.sh \"#{pane_id}\"'"
+set-hook -g window-pane-changed "run-shell -b 'ai-cli-restore-if-stale.sh \"#{pane_id}\"'"
+set-hook -g pane-exited "run-shell -b 'ai-cli-restore-if-stale.sh \"#{window_id}\"'"
+set-hook -g pane-died "run-shell -b 'ai-cli-restore-if-stale.sh \"#{window_id}\"'"
+```
+
+Normal transitions come from CLI hooks; orphaned labels left behind by abrupt crashes get swept up lazily the next time focus moves.
+
+### 1. Pinpointing the Originating Pane
+
+The first bug you hit when writing `ai-cli-status-hook.sh` is renaming the "currently focused window." When a background agent fires a hook, you are almost certainly reading code in a different window—blindly targeting the active window scrambles your status bar.
+
+The script checks `TMUX_PANE` first:
+
+```bash
+pane_target="${TMUX_PANE:-}"
+```
+
+If that variable is missing, it falls back to matching the current tty against `tmux list-panes`:
+
+```bash
+pane_tty="$(tty 2>/dev/null || true)"
+pane_target="$(tmux list-panes -a -F '#{pane_id} #{pane_tty}' \
+  | awk -v tty="$pane_tty" '$2 == tty { print $1; exit }')"
+```
+
+Once the pane is identified, resolve its stable `window_id` so reordered window indices never cause drift:
+
+```bash
+win_id="$(display_for_pane '#{window_id}')"
+```
+
+### 2. Building the Label and Taking Over Naming
+
+The script reads event JSON from stdin and accepts both `snake_case` and `camelCase` keys:
+
+```bash
+input="$(cat)"
+event="$(jq -r '.hook_event_name // .hookEventName // empty' <<<"$input")"
+tool_name="$(jq -r '.tool_name // .toolName // empty' <<<"$input")"
+```
+
+Next, pick the prefix symbol for the CLI and state:
+
+```bash
+case "$state" in
+  busy)
+    case "$cli" in
+      claude) icon="✻ " ;;
+      codex) icon="◈ " ;;
+      opencode) icon="⬡ " ;;
+    esac
+    ;;
+  attention)
+    icon="!! "
+    ;;
+esac
+```
+
+Extract the final path segment of the pane's working directory and truncate long repo names:
+
+```bash
+pane_path="$(display_for_pane '#{pane_current_path}')"
+pane_dir="${pane_path%/}"
+pane_dir="${pane_dir##*/}"
+[[ ${#pane_dir} -le 10 ]] || pane_dir="${pane_dir:0:7}..."
+```
+
+Before renaming, disable automatic renaming on that window so tmux does not immediately overwrite the label on the next tick:
+
+```bash
+tmux set-option -w -t "$win_id" automatic-rename off
+tmux set-option -w -t "$win_id" allow-rename off
+tmux rename-window -t "$win_id" "${icon}[${cli}:${pane_dir}]"
+```
+
+When the session exits cleanly, re-enable `automatic-rename` and `allow-rename` to hand naming control back to tmux.
+
+### 3. Three-State Transitions
+
+The state machine tracks only the three states that actually affect human attention: `idle`, `busy`, and `attention`.
+
+Session lifecycle:
+
+```text
+SessionStart -> idle label
+SessionEnd   -> restore tmux automatic naming
+```
+
+Active work:
+
+```text
+UserPromptSubmit -> busy
+PreToolUse       -> busy
+PostToolUse      -> busy
+```
+
+Waiting for approval:
+
+```text
+PermissionRequest -> attention
+Elicitation       -> attention
+PermissionDenied  -> attention
+```
+
+End of a turn:
+
+```text
+Stop        -> idle label
+StopFailure -> restore tmux automatic naming
+```
+
+Notice that `Stop` deliberately stays on <code>[cli&#58;dir]</code> instead of reverting to the bare directory name. That way you can tell at a glance that a live AI session is still parked in that window waiting for your next prompt; only full process exit restores the regular window title.
+
+### 4. Lazy Cleanup for Orphaned Labels
+
+Skipping launcher wrappers comes with one trade-off: a hard `Ctrl+C` or crash can skip `SessionEnd`, leaving a frozen AI label on the window.
+
+`ai-cli-restore-if-stale.sh` handles the cleanup. Whenever panes switch focus or exit, it checks whether the window name matches the AI label pattern. If it does, it inspects all pane ttys inside that window:
+
+```bash
+process_text="$(tmux list-panes -t "$win_id" -F '#{pane_tty}' \
+  | while IFS= read -r pane_tty; do
+      ps -t "$pane_tty" -o comm= -o args= 2>/dev/null || true
+    done)"
+```
+
+If no live `codex`, `claude`, or `opencode` process remains, it hands naming back to tmux immediately:
+
+```bash
+tmux set-option -w -t "$win_id" allow-rename on
+tmux set-option -w -t "$win_id" automatic-rename on
+```
+
+No background polling daemon, no invasive CLI wrappers—stale labels vanish naturally as you move around tmux.
+
+### 5. Environment Fallback for opencode
+
+Codex and Claude Code both invoke shell scripts directly via official hooks. opencode goes through a plugin runtime that occasionally loses the outer shell's `TMUX` environment variables.
+
+The plugin looks for tmux metadata in priority order:
+
+```js
+let tmux = process.env.TMUX || process.env.OPENCODE_TMUX;
+let tmuxPane = process.env.TMUX_PANE || process.env.OPENCODE_TMUX_PANE;
+```
+
+If neither is present, it reads a tiny per-user fallback file in `/tmp`:
+
+```js
+const fallback = JSON.parse(readFileSync(`/tmp/opencode-tmux-env-${uid}.json`, "utf8"));
+tmux = fallback.tmux || "";
+tmuxPane = fallback.tmuxPane || "";
+```
+
+So opencode gets one razor-thin wrapper whose only job is exporting `OPENCODE_TMUX` / `OPENCODE_TMUX_PANE` and writing that temp file. Inside the plugin, internal events map onto the shared script's vocabulary:
+
+- `session.created` / `session.idle` → idle
+- `session.status` → idle or busy
+- `message.updated` → busy
+- `tool.execute.before` → `PreToolUse`
+- `tool.execute.after` → `PostToolUse`
+
+I also added a 750ms debounce so brief gaps between consecutive tool calls do not flicker back and forth between idle and busy:
+
+```js
+if (idleSince && Date.now() - idleSince < 750) return;
+```
+
+### What the Status Bar Looks Like in Practice
+
+Once everything is wired up, the tmux status bar turns into a lightweight live task board:
+
+```text
+1: astro-blog
+2: ◈ [codex:astro-b...]
+3: !! [claude:tmux-ai...]
+4: [opencode:dotfiles]
+```
+
+One glance tells you which agent is actively generating, which one is blocked on a permission prompt, and which one is free for the next task—no more blind window hopping across repos.
+
+## Known Boundaries and Trade-Offs
+
+To keep the scripts small and maintainable, I intentionally accepted a few sharp edges:
+
+- Because Codex and Claude are not wrapped, force-killing a process waits until the next focus change to clear its label.
+- Running two AI CLIs in split panes inside the same window makes them compete for one window label (I give each AI its own window, so this rarely matters).
+- Codex's initial label depends on `SessionStart` firing reliably on launch.
+- The opencode plugin runs on Bun and may need adjustments if upstream plugin hooks evolve.
+- Sandboxed environments that block access to the tmux socket cannot rename outer tmux windows from inside a hook.
+- Reading stdin with `cat` could hang if an upstream caller forgets to close stdin, though both Codex and Claude support hook timeouts as a safety net.
+
+## What Comes Next
+
+With the terminal foundation solid, the next problems move up the stack: dividing work across CLIs according to each model's strengths, chaining automated test verification after AI edits, and bringing blogging, docs, and daily engineering into one cohesive terminal environment.

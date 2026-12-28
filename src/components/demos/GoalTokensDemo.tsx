@@ -2,7 +2,9 @@ import { createMemo, createSignal, For, Show } from "solid-js";
 import { render } from "solid-js/web";
 import {
   GOAL_CURVES,
+  GOAL_CURVES_EN,
   GOAL_TOTAL_TOKENS,
+  GOAL_TOTAL_TOKENS_EN,
   polylinePoints,
   scaleLinear,
 } from "@/toolkit/demos/workflowCharts";
@@ -18,13 +20,25 @@ const PLOT_H = SVG_H - PAD.top - PAD.bottom;
 const Y_MAX = 85;
 const SUB_SESSION_REF = 2; // 独立子会话典型上下文约 2 万 token
 
-export default function GoalTokensDemo() {
+function formatTokens(wan: number, isEn: boolean): string {
+  return isEn ? `${Math.round(wan * 10)}K` : `${wan}万`;
+}
+
+function formatTotal(yi: number, isEn: boolean): string {
+  return isEn ? `${Math.round(yi * 100)}M` : `${yi.toFixed(2)} 亿`;
+}
+
+export default function GoalTokensDemo(props: { isEn?: boolean }) {
+  const isEn = () => Boolean(props.isEn);
+  const curves = () => (isEn() ? GOAL_CURVES_EN : GOAL_CURVES);
+  const totals = () => (isEn() ? GOAL_TOTAL_TOKENS_EN : GOAL_TOTAL_TOKENS);
+
   const [view, setView] = createSignal<View>("taskA");
   const [activeIndex, setActiveIndex] = createSignal(5);
 
   const curve = createMemo(() => {
     const current = view();
-    return current === "totals" ? null : GOAL_CURVES[current];
+    return current === "totals" ? null : curves()[current];
   });
 
   const coords = createMemo(() => {
@@ -47,9 +61,7 @@ export default function GoalTokensDemo() {
     if (!list.length) return null;
     return list[Math.min(activeIndex(), list.length - 1)];
   });
-  const selectedTotal = createMemo(
-    () => GOAL_TOTAL_TOKENS[Math.min(activeIndex(), GOAL_TOTAL_TOKENS.length - 1)],
-  );
+  const selectedTotal = createMemo(() => totals()[Math.min(activeIndex(), totals().length - 1)]);
 
   function switchView(next: View) {
     setView(next);
@@ -61,21 +73,27 @@ export default function GoalTokensDemo() {
   return (
     <div class="wf-chart-box">
       <p class="wf-chart-intro">
-        数据来自第二阶段复盘的本地日志。切换视图或点击节点，对比单线程滚雪球与独立子会话量级。
+        {isEn()
+          ? "Measured from local Phase 2 session logs. Switch views or click points to compare single-thread snowballing against isolated sub-sessions."
+          : "数据来自第二阶段复盘的本地日志。切换视图或点击节点，对比单线程滚雪球与独立子会话量级。"}
       </p>
-      <div class="wf-chart-tabs" role="group" aria-label="选择图表视图">
+      <div
+        class="wf-chart-tabs"
+        role="group"
+        aria-label={isEn() ? "Select chart view" : "选择图表视图"}
+      >
         <button type="button" aria-pressed={view() === "taskA"} onClick={() => switchView("taskA")}>
-          任务 A 上下文曲线
+          {isEn() ? "Task A Context Curve" : "任务 A 上下文曲线"}
         </button>
         <button type="button" aria-pressed={view() === "taskB"} onClick={() => switchView("taskB")}>
-          任务 B 上下文曲线
+          {isEn() ? "Task B Context Curve" : "任务 B 上下文曲线"}
         </button>
         <button
           type="button"
           aria-pressed={view() === "totals"}
           onClick={() => switchView("totals")}
         >
-          累计扫描总 Token
+          {isEn() ? "Cumulative Scanned Tokens" : "累计扫描总 Token"}
         </button>
       </div>
 
@@ -83,8 +101,12 @@ export default function GoalTokensDemo() {
         when={view() !== "totals" && curve()}
         fallback={
           <div>
-            <div class="wf-chart-bars" role="group" aria-label="累计扫描总 token 列表">
-              <For each={GOAL_TOTAL_TOKENS}>
+            <div
+              class="wf-chart-bars"
+              role="group"
+              aria-label={isEn() ? "Cumulative scanned tokens list" : "累计扫描总 token 列表"}
+            >
+              <For each={totals()}>
                 {(item, index) => (
                   <button
                     type="button"
@@ -102,7 +124,7 @@ export default function GoalTokensDemo() {
                         }}
                       />
                     </span>
-                    <strong>{item.totalYi.toFixed(2)} 亿</strong>
+                    <strong>{formatTotal(item.totalYi, isEn())}</strong>
                   </button>
                 )}
               </For>
@@ -111,8 +133,9 @@ export default function GoalTokensDemo() {
               {(item) => (
                 <div class="wf-chart-detail" aria-live="polite">
                   <strong>
-                    {item().label}（{item().duration}）：累计扫描 {item().totalYi.toFixed(2)} 亿
-                    token
+                    {isEn()
+                      ? `${item().label} (${item().duration}): ${formatTotal(item().totalYi, true)} cumulative tokens`
+                      : `${item().label}（${item().duration}）：累计扫描 ${item().totalYi.toFixed(2)} 亿 token`}
                   </strong>
                   <span>{item().note}</span>
                 </div>
@@ -142,7 +165,7 @@ export default function GoalTokensDemo() {
                         y2={y}
                       />
                       <text class="wf-chart-axis-text" x={PAD.left - 8} y={y + 4} text-anchor="end">
-                        {tick}万
+                        {isEn() ? (tick === 0 ? "0" : `${tick * 10}K`) : `${tick}万`}
                       </text>
                     </g>
                   );
@@ -156,7 +179,7 @@ export default function GoalTokensDemo() {
                 y2={refY}
               />
               <text class="wf-chart-axis-text" x={SVG_W - PAD.right} y={refY - 5} text-anchor="end">
-                独立子会话参考 (~2 万)
+                {isEn() ? "Isolated sub-session baseline (~20K)" : "独立子会话参考 (~2 万)"}
               </text>
               <polyline class="wf-chart-line" points={line()} />
               <For each={coords()}>
@@ -179,7 +202,11 @@ export default function GoalTokensDemo() {
               </For>
             </svg>
 
-            <div class="wf-chart-filters" role="group" aria-label="选择轨迹节点">
+            <div
+              class="wf-chart-filters"
+              role="group"
+              aria-label={isEn() ? "Select trajectory point" : "选择轨迹节点"}
+            >
               <For each={current().points}>
                 {(pt, index) => (
                   <button
@@ -189,7 +216,7 @@ export default function GoalTokensDemo() {
                     onClick={() => setActiveIndex(index())}
                   >
                     <span>{pt.step}</span>
-                    <span>{pt.tokensWan}万</span>
+                    <span>{formatTokens(pt.tokensWan, isEn())}</span>
                   </button>
                 )}
               </For>
@@ -199,8 +226,9 @@ export default function GoalTokensDemo() {
               {(pt) => (
                 <div class="wf-chart-detail" aria-live="polite">
                   <strong>
-                    {pt().step} · {pt().label}：{pt().tokensWan} 万 token
-                    {pt().compacted ? "（被动压缩）" : ""}
+                    {isEn()
+                      ? `${pt().step} · ${pt().label}: ${formatTokens(pt().tokensWan, true)} tokens${pt().compacted ? " (passive compaction)" : ""}`
+                      : `${pt().step} · ${pt().label}：${pt().tokensWan} 万 token${pt().compacted ? "（被动压缩）" : ""}`}
                   </strong>
                   <span>{pt().note}</span>
                 </div>
@@ -214,5 +242,8 @@ export default function GoalTokensDemo() {
 }
 
 export function mount(target: HTMLElement) {
-  return render(() => <GoalTokensDemo />, target);
+  const isEn =
+    target.closest("[data-lang]")?.getAttribute("data-lang") === "en" ||
+    document.documentElement.lang.toLowerCase().startsWith("en");
+  return render(() => <GoalTokensDemo isEn={isEn} />, target);
 }

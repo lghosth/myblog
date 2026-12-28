@@ -44,7 +44,7 @@ similarPosts:
     score: 0.8
 ---
 
-While writing up my notes on [evolving long-horizon coding agent workflows](/posts/ai-coding-workflow-long-horizon-acp/) (Chinese edition), I dug through several four- to five-hour coding session logs. Context windows quietly snowballed past 700,000 tokens before slamming into passive compaction; once compacted, subtle edge cases discovered earlier got flattened out, and cumulative scanned tokens across a single session easily crossed hundreds of millions.
+While writing up my notes on [evolving long-horizon coding agent workflows](/en/posts/ai-coding-workflow-long-horizon-acp/), I dug through several four- to five-hour coding session logs. Context windows quietly snowballed past 700,000 tokens before slamming into passive compaction; once compacted, subtle edge cases discovered earlier got flattened out, and cumulative scanned tokens across a single session easily crossed hundreds of millions.
 
 The heavier I used autonomous agents, the more low-level systems questions piled up:
 

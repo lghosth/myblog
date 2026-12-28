@@ -1,0 +1,173 @@
+---
+title: "Rebuilding My AI Coding Workflow with pi Extensions and herdr"
+date: 2026-09-04
+updated: 2026-09-04
+description: "Four months after my terminal tmux workflow: as model generations accelerated, I converged on the programmable pi harness, managed multi-agent panes with herdr, and built three TypeScript extensions for usage accounting, long-run monitoring, and subagent orchestration."
+cover: https://img.charolron.top/images/posts/ai-coding-workflow-pi-herdr/cover-a16ae111.webp
+tags:
+  - AI Coding
+  - Workflow
+  - pi
+  - herdr
+  - Agent
+categories:
+  - Workflow
+draft: false
+summary: "tmux window labels surface single-session status, but coordinating work across multiple panes still needs a management layer. Here I converge on pi for model-neutral extensions, herdr for pane supervision, and three custom extensions for usage tracking, experiment watching, and task delegation."
+readingGuide:
+  points:
+    - "pi separates model provider config from extensions, so switching models preserves every custom tool and slash command."
+    - "herdr receives pane state over a local Unix socket, using monotonic sequence numbers and idle debouncing to prevent out-of-order flicker."
+    - "Experiment monitoring checks declared output artifacts after a process exits—a clean exit without expected artifacts is still marked failed."
+  terms:
+    pi: "An open-source terminal coding agent harness extensible via plain TypeScript modules for events, tools, and commands."
+    herdr: "A multi-pane agent manager handling liveness tracking, state reporting, notifications, and workspace recovery."
+    seq: "A monotonically increasing sequence number attached to each state report so late messages never overwrite newer state."
+  advice: "Skim the four-layer workbench layout first, then read whichever extension matches your current bottleneck: usage accounting, long-run experiment monitoring, or subagent delegation."
+  checklist:
+    - "Verify both HERDR_SOCKET_PATH and HERDR_PANE_ID are populated inside managed panes."
+    - "Audit generated usage reports to confirm only whitelisted metadata (counts, stop reasons, tool names) is recorded."
+    - "Simulate both log stalls and missing post-exit artifacts to verify stalled vs. failed detection."
+similarPosts:
+  - slug: en/ai-coding-workflow-terminal-tmux
+    title: "My AI Coding Workflow: From IDE to Terminal, Then to Live tmux Status"
+    score: 0.5
+  - slug: en/ai-coding-workflow-long-horizon-acp
+    title: "Evolving Long-Horizon Agent Tasks: From Markdown Relays and Codex /goal Loops to ACP and Kettu"
+    score: 0.6
+---
+
+Back in April, when I wrote [My AI Coding Workflow: From IDE to Terminal, Then to Live tmux Status](/en/posts/ai-coding-workflow-terminal-tmux/), I was running Codex, Claude Code, and opencode side by side in tmux with a shared hook script displaying busy / idle / attention states on window labels. That solved visibility.
+
+Those scripts are still running today, but the real bottlenecks shifted. Seeing status is only step one: sessions were still isolated islands, multi-hour evaluation runs had nobody watching them, end-of-month token spend across mixed models was opaque, and splitting a large task across multiple agents still meant opening panes by hand.
+
+This is Part 2 of the series, documenting three major upgrades over the next four months: converging my main entry point onto **pi**, handing multi-pane management to **herdr**, and filling the remaining gaps with three custom extensions.
+
+## How the Model Landscape Shifted in Four Months
+
+Those four months saw one of the densest waves of model releases yet. In July, OpenAI shipped GPT-5.6 split into three tiers—Sol for heavy reasoning and long-horizon tasks, Terra in the middle, and Luna for fast, low-cost calls—shifting from a single flagship to a role-based lineup. Anthropic rolled out the Fable series in June, pushed Opus 5 to a 1M context window in late July for long-run stability, and followed with Fable 5.1 in early September at 75% lower cost with fewer false positives. Google's Gemini 3.6 Flash kept driving per-call latency and cost down. Open-weight models moved just as fast: DeepSeek V4 kept iterating, GLM went from 5.2 to 5.3 with a 1M-context GLM-5.3-Flash in late August, xAI's Grok 4.6 doubled down on long execution, and Meta released coding-focused Muse Spark 1.3 alongside open lightweight Glimmer in September.
+
+Looking across that timeline, frontier models turn over every six to ten weeks, and every lab is optimizing for long-horizon agents. When a cheaper or sharper model lands every month or two, locking your workflow to one vendor's proprietary CLI guarantees repeated migrations. Instead of chasing clients, it makes more sense to put a model-neutral harness underneath—swapping models like batteries while keeping your surrounding tooling untouched.
+
+That is where **pi** came in.
+
+## pi: A Programmable, Model-Neutral Harness
+
+pi is an open-source terminal coding agent harness. Rather than locking you into one vendor, it connects to providers through a registry where model tiers, thinking budgets, and compaction strategies are all configurable. When an upstream lab drops a new model, switching takes a one-line config edit.
+
+What truly won me over as a daily driver, though, is its extension model. A pi extension is just a plain TypeScript module dropped into a convention directory, exposing three clean primitives:
+
+- **Lifecycle event hooks**: attach callbacks to session start, turn end, retries, and context compaction.
+- **Custom tool registration**: inject new tools directly into the model's toolbox with JSON Schema validation.
+- **Slash commands and status bar widgets**: add quick human-facing controls right in the TUI.
+
+Suddenly, agent boundaries become programmable. pi's terminal UI fits naturally inside tmux, supports session resume and branching, and lets frequent tasks like committing changes or tidying docs live as reusable skills invoked with a single command.
+
+Over time, running three separate CLIs side by side consolidated into pi as the daily workhorse, with other tools kept on standby as needed.
+
+## herdr: Turning Scattered Agent Panes into One System
+
+Once pi became the primary entry point, running multiple panes in parallel became routine—one pane implementing a feature, another reviewing code, a third running experiments in the background. tmux window labels show per-window state well, but they lack a global ledger: which panes belong to the same effort, how to bring them back as a group after a disconnect, and who is blocked waiting on whom.
+
+**herdr** fills that layer. It treats each agent session as a managed pane with unified liveness detection, state reporting, and session recovery. Connecting pi takes one official integration command:
+
+```bash
+herdr integration install pi
+```
+
+This drops `herdr-agent-state.ts` into pi's extensions directory. Whenever pi runs inside a herdr-managed pane, it receives `HERDR_SOCKET_PATH` and `HERDR_PANE_ID` automatically; the extension listens to internal lifecycle events, maps them onto `working / blocked / idle`, and writes JSON lines over the local Unix socket:
+
+```typescript
+type AgentState = "working" | "blocked" | "idle";
+
+// Core state reporting logic (excerpted and simplified)
+const socket = createConnection(socketPath);
+socket.on("connect", () =>
+  socket.write(`${JSON.stringify({ source: "herdr:pi", paneId, state, seq })}\n`),
+);
+```
+
+A few small details make this solid in practice: monotonically increasing `seq` numbers guard against out-of-order updates, a 250ms debounce before switching to `idle` prevents flicker between back-to-back tool calls, and retryable errors (rate limits, 5xx responses, transient network blips) get a grace window instead of immediately flashing red. With accurate pane state flowing in, global dashboards, completion alerts, and reconnect recovery all fall into place.
+
+Nothing from Part 1's `tmux-ai-cli-status` went to waste either: tmux hook scripts still own bottom-bar window labels, while herdr handles cross-pane coordination on top. The two layers stay cleanly decoupled.
+
+## Three Custom Extensions for Daily Pain Points
+
+With panes under control, I turned three recurring chores—cost tracking, watching long experiments, and splitting subtasks—into pi extensions. The snippets below are sanitized and trimmed to remove internal project names and endpoints.
+
+### 1. Usage Insights: Honest Accounting Across Mixed Models
+
+Mixing several models across repositories turns end-of-month billing into guesswork. I wrote a read-only usage extension that scans local session directories and aggregates session counts, input/output/cache-read/cache-write tokens, estimated spend, and tool-call breakdowns per project into a Markdown report:
+
+```typescript
+// Tool entry registered for the model (excerpt)
+export default function usageInsights(api: ExtensionAPI) {
+  api.registerTool({
+    name: "usage_insights",
+    description: "Summarize local session usage (metadata only)",
+    parameters: Type.Object({
+      days: Type.Optional(Type.Number({ maximum: 90, default: 7 })),
+    }),
+    execute: async ({ days }) => aggregate(days),
+  });
+}
+```
+
+One hard boundary was baked in from day one: **read metadata only, never touch raw conversation text**. The parser whitelists token counts, stop reasons, and tool names while discarding all message content, and writes reports strictly inside the local project directory. Enforcing privacy boundaries in code beats relying on willpower.
+
+### 2. Long-Run Experiment Monitor: Let Stalls and Completions Knock on the Door
+
+Running a batch of evaluation experiments easily takes two or three hours. Leaving them in the background meant reflexively checking logs every ten minutes just to make sure nothing silently hung.
+
+So I moved the health check into an extension tool. Every experiment registers a lightweight manifest on launch—recording its tmux session, log path, and expected output artifact files. Every 30 seconds, the extension runs a read-only sweep:
+
+- `tmux session alive + log recently updated` → **running**
+- `tmux session alive + log stale past threshold` → **stalled**
+- `session exited + declared artifacts present` → **completed**
+- `session exited + declared artifacts missing` → **failed**
+
+```typescript
+// Core status classifier (simplified)
+function judge(alive: boolean, logFresh: boolean, artifactsReady: boolean): ExperimentStatus {
+  if (alive) return logFresh ? "running" : "stalled";
+  return artifactsReady ? "completed" : "failed";
+}
+```
+
+Paired with a compact status-bar counter and transition alerts, I can kick off an experiment and focus on other work until a stall or completion notification pops up. The exact same inspection logic is exposed both as a slash command for me and as a tool the primary agent can call directly.
+
+### 3. Multi-Agent Orchestration: Parent Dispatches, Child Panes Execute
+
+For multi-agent task splitting, I adopted the community `pi-subagents` package. The parent session acts as coordinator while separate subagents handle codebase scouting, implementation, and adversarial review—either one task at a time or via small JavaScript workflow scripts for parallel fan-out and aggregation:
+
+```javascript
+// workflowScript example: parallel review + summary
+const [docs, risks] = await runs.all([
+  { key: "docs", agent: "reviewer", task: "Check documentation consistency" },
+  { key: "risks", agent: "reviewer", task: "Audit regression risks" },
+]);
+return { docs: docs.output, risks: risks.output };
+```
+
+My go-to loop became **writer → challenge → review**: one subagent produces a draft, a second tries to poke holes and trim bloat, a third runs independent verification, and the parent makes the final call. Under herdr, each subagent lives in its own pane so progress stays visible at a glance.
+
+<Note type="info" title="Tiering Models by Stage to Control Cost">
+  Each subagent can specify its own model: put a flagship reasoning model on tough architectural steps, and route routine formatting or regression checks to a fast low-cost tier. The monthly bill drops immediately.
+</Note>
+
+## The Four-Layer Workbench
+
+Put together, my daily environment settled into four clean layers:
+
+- **tmux at the bottom**: session persistence, directory inheritance, and live status-bar labels.
+- **pi as the primary harness**: model-neutral provider switching plus event and tool APIs.
+- **herdr for multi-pane supervision**: liveness tracking, state aggregation, and disconnect recovery.
+- **Extensions for workflow logic**: accounting, experiment watching, and subagent dispatch, loaded on demand.
+
+Four months earlier I was just gluing status tags onto black terminal windows. Now usage tracking, long-run monitoring, and parallel delegation all live in the same environment—backed by only a few hundred lines of TypeScript. That is why investing in an open harness pays off: write it once, and it keeps running through every model turnover to come.
+
+## Next Up
+
+Two items remained on my wishlist: chaining experiment completion transitions to automatically launch the next config overnight, and standardizing structured handoff manifests between subagents so the parent session stops copying context by hand.
+
+Models and tools will keep churning, but as long as the foundation stays open and programmable, adapting to the next wave takes a few config edits instead of starting over.

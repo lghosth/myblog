@@ -23,17 +23,21 @@ class TechnicalDemo extends HTMLElement {
       controller.abort();
       unmount?.();
     };
+    const isEn =
+      this.dataset.lang === "en" || document.documentElement.lang.toLowerCase().startsWith("en");
     const load = async () => {
       if (!details.open || unmount || body.hasAttribute("aria-busy")) return;
       body.setAttribute("aria-busy", "true");
-      body.textContent = "正在加载本地演示…";
+      body.textContent = isEn ? "Loading interactive demo…" : "正在加载本地演示…";
       try {
         const { mount } = await demos[name]();
         if (controller.signal.aborted) return;
         body.replaceChildren();
         unmount = mount(body);
       } catch {
-        body.textContent = "演示加载失败，请收起后重新展开。";
+        body.textContent = isEn
+          ? "Failed to load demo. Collapse and reopen to retry."
+          : "演示加载失败，请收起后重新展开。";
       } finally {
         body.removeAttribute("aria-busy");
       }

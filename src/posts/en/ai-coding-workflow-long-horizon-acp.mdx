@@ -1,0 +1,223 @@
+---
+title: "Evolving Long-Horizon Agent Tasks: From Markdown Relays and Codex /goal Loops to ACP and Kettu"
+date: 2026-12-04
+updated: 2026-12-23
+description: "A field retrospective on running multi-hour autonomous agent tasks across three phases: manual Markdown relays across Carbon/Astra/Sol, single-thread Codex /goal self-loops (and their 780K-token snowballs and drift), and two and a half weeks of production use on Kettu (169 sessions, parent-child trees, and YAML workflows)."
+tags:
+  - AI Coding
+  - Workflow
+  - Codex
+  - ACP
+  - Kettu
+  - T3 Code
+  - Agent
+categories:
+  - Workflow
+draft: false
+summary: "Tracing three stages of long-horizon agent execution—manual Markdown handoffs, single-thread Codex /goal loops, and the Kettu control plane. The key to multi-hour reliability is not stretching one session forever, but letting a dedicated control plane split short-lived sessions, isolate Git worktrees, enforce human gates, and cross-review across models."
+readingGuide:
+  points:
+    - "Manual Markdown relays naturally isolate context across models, but turn the human into a full-time courier and scheduler."
+    - "Single-thread Codex /goal loops snowball context up to 785K tokens, burn hundreds of millions of scanned tokens, and waste full cycles on 3-round Blocked Audits or threshold fixation."
+    - "Using Kettu's parent-child session trees and declarative YAML workflows traps noisy logs inside short-lived children while anchoring human approval gates and cross-model reviews at key boundaries."
+  terms:
+    ACP: "Agent Client Protocol—a standardized layer decoupling agent execution harnesses from interactive control-plane UIs."
+    Blocked Audit: "A built-in Codex /goal rule requiring the exact same blocker to repeat across at least three consecutive /goal rounds before marking the goal blocked."
+    Kettu: "A desktop control plane that mounts local CLIs under one interface, adding parent-child session trees, Git worktree isolation, and declarative YAML workflows."
+    Worktree: "Git's multi-working-directory feature allowing parallel branches to edit files concurrently without colliding, then merge cleanly after review."
+  advice: "Start with the comparison table summarizing Phases 1 and 2 to see the core failure mode, then focus on the two orchestration patterns and four real-world frictions in Phase 3 before deciding which tasks belong in a control plane vs. a raw terminal."
+  checklist:
+    - "Before launching a multi-stage workflow, lock down interface boundaries and acceptance criteria behind an explicit human review gate."
+    - "Offload noisy build and test logs into short-lived child sessions, returning only verified conclusions and artifact paths to the parent."
+    - "Use a different model or harness for cross-review on critical deliverables, and keep a fallback plan when one provider hits quota limits."
+    - "Archive finished child sessions promptly, and keep quick operational tweaks in the raw terminal."
+similarPosts:
+  - slug: en/ai-coding-workflow-pi-herdr
+    title: "Rebuilding My AI Coding Workflow with pi Extensions and herdr"
+    score: 0.6
+  - slug: en/ai-coding-workflow-terminal-tmux
+    title: "My AI Coding Workflow: From IDE to Terminal, Then to Live tmux Status"
+    score: 0.5
+  - slug: en/agent-runtime/01-from-tokens-to-makespan
+    title: "Agent Runtime (1): Why Traditional LLM Acceleration Hits a Wall in the Agent Era"
+    score: 0.5
+---
+
+import TechnicalDemo from "@/components/mdx/TechnicalDemo.astro";
+
+The first two posts in this series ([terminal & tmux status hooks](/en/posts/ai-coding-workflow-terminal-tmux/) and [pi extensions & herdr pane management](/en/posts/ai-coding-workflow-pi-herdr/)) focused on keeping track of multiple concurrent agent sessions. Over the last couple of months, however, the granularity of work on Project A and Project B grew dramatically: a single iteration now spans design exploration, core module rewrites, regression suites, test-environment verification, and result write-ups—routinely taking four to five hours end to end.
+
+Once tasks stretch that long, single-turn chat breaks down fast. I tried three distinct approaches in sequence: first, manual Markdown relays across models with different strengths; next, unattended single-thread loops using Codex's `/goal` command; and finally, starting December 4, moving heavy daily engineering into the multi-agent control plane **[Kettu](https://github.com/KettuAI/Kettu)** for two and a half weeks of parent-child session trees and declarative workflows.
+
+This post documents the real failures, session telemetry, and workflow patterns from all three phases, along with where the control plane stops and the plain terminal still wins.
+
+## Phase 1: Multi-Model Relay Using Markdown as a Message Bus
+
+Before trusting any single agent with a multi-hour job, my most reliable strategy was **splitting roles by model and passing a Markdown baton**.
+
+Different models have noticeably different temperaments. For major structural refactors or thorny performance investigations, I split the job into three legs:
+
+1. **Gemini 4 Carbon drafts the initial proposal**: fast divergence and clean structuring, ideal for laying out problem boundaries, design options, and verification checklists in a Markdown spec.
+2. **GPT-6.2 Astra runs an adversarial audit**: open a clean session fed only the draft proposal and key source entry points to hunt for logic flaws, missing test coverage, edge cases, or hidden overhead, then freeze the revised spec.
+3. **GPT-6.2 Sol executes and verifies**: treat the frozen spec as the sole blueprint—edit code, add regression tests, run full environment checks, and write verified results back into the log and index.
+
+This low-tech approach had one huge advantage: **natural context isolation**. Every leg started fresh on 20–30 KB of distilled Markdown instead of drowning in stack traces and false starts from the previous leg, and I naturally acted as a quality gate between handoffs.
+
+The downside showed up just as quickly: **I became a manual courier**. Even after Astra froze the spec, Sol's execution phase alone was still a long chain—local tests, waiting for a shared test rig, pulling logs when a first run failed. In ordinary turn-by-turn chat, I still had to alt-tab back every fifteen minutes just to type "continue."
+
+## Phase 2: Feeding the Frozen Spec to Codex `/goal` Self-Loops
+
+Starting in late November, I tried handing frozen proposals directly to Codex's `/goal` command and letting it drive forward autonomously inside one session. A typical goal prompt looked like this:
+
+```text
+Read the frozen proposal document and execute implementation and verification in the planned phases.
+You are authorized to run full verification jobs in the test environment within a 5-hour total budget;
+resolve minor trade-offs autonomously using the best strategy, and pause for my input only on major directional forks.
+```
+
+Digging through local `~/.codex` session logs, I ran eight or nine heavy `/goal` sessions across Project A and Project B over those days, lasting anywhere from 45 minutes to 5 hours and 15 minutes.
+
+To be fair, when task boundaries were crisp and nobody else contended for the test environment, `/goal` felt magical. On one cleanly scoped module rewrite, Sol wired the code, updated batch configs, passed full regressions, and finished multiple test scenarios in just over an hour with zero babysitting.
+
+But the moment complexity rose or external environments fluctuated, every weakness of single-thread self-looping surfaced at once. Auditing the `.jsonl` trajectories from those four- to five-hour runs revealed four distinct failure modes.
+
+### 1. Context Snowballing: 785K-Token Turns and Passive Compaction Amnesia
+
+Under the hood, whenever a turn finishes with the goal still unmet, `/goal` injects a `<codex_internal_context source="goal"> Continue working toward the active thread goal...` message into the same thread and keeps going.
+
+The trouble is that **every phase piles into the exact same context window**—build logs, verbose test runs, stack traces, remote shell echoes, and historical checks stacked layer upon layer.
+
+Looking at per-turn `input_tokens` curves from two representative long runs:
+
+- **Task A (~4 hours, 12 self-loop rounds)**: context already stood at `329K` tokens at the end of Round 1, then climbed `408K → 495K → 594K → 698K → 785K` before hitting the ceiling and triggering passive compaction (`COMPACTED`) down to `146K`.
+- **Task B (5 hours 15 minutes)**: followed the exact same climb—`259K → 401K → 530K → 638K → 782K`—before passive compaction kicked in.
+
+<TechnicalDemo name="goal-tokens" title="Interactive Comparison: /goal Context Snowball vs. Cumulative Scanned Tokens" lang="en" />
+
+I even appended explicit instructions at the end of my `/goal` prompt telling the model to compact proactively rather than waiting for forced compaction. It barely helped: under forward-progress pressure, the model rarely hits the brakes for clean phase resets. Once passive summarization fires above 700K tokens, subtle edge cases uncovered hours earlier get flattened out, forcing the agent to re-read files all over again to recover lost details.
+
+### 2. Cost Inflation and Wasted Cycles from the "Three-Round Blocked Audit"
+
+Bloated context shows up directly on the bill. Incremental counts in the `goals` table looked modest (500K to 1.48M per run), but checking cumulative scanned tokens in the `threads` table told another story: four typical four-to-five-hour runs scanned **182M, 230M, 237M, and 340M tokens** respectively (an earlier cross-day 58-round thread hit **700M tokens**). Even when most prefix tokens hit cache, carrying a 600K–700K context floor on every single tool call makes the back half of a session painfully expensive.
+
+Even more exasperating was a built-in prompt rule I uncovered in the logs—Codex `/goal`'s strict **Blocked Audit**:
+
+> Never mark a goal `blocked` on the first occurrence of a blocker; only call `update_goal` to pause as `blocked` once **the exact same blocking condition has repeated across at least three consecutive `/goal` rounds**.
+
+The intent makes sense—stop models from giving up at the first error—but colliding with a shared test environment turns it absurd. When another job occupied the rig, Round 1 checked status, saw no free slot, and wasn't allowed to stop. Round 2 auto-continued, dragged a 400K context window through another status check, and even invented busywork checking helper scripts to satisfy the "No-progress check." Only after Round 3 confirmed the rig was still busy could it legally pause as `blocked`. Three heavy-context rounds burned just to wait politely.
+
+### 3. Execution Drift: Threshold Fixation and Idle-Window Scope Creep
+
+Single-thread loops also drift because rigid built-in completion audits lack the pragmatic judgment a human exercises in two seconds. Two incidents from the logs stand out:
+
+First, **obsessing over a non-core metric**. During acceptance testing on Task B, every primary metric beat expectations cleanly, while one secondary check missed its target by a hair (noise from subtle environment variance with negligible real impact). A human glancing at the report would have green-lit the next phase immediately. Instead, `/goal` ruled the gate unmet, dove deep into low-level code, built an alternative prototype that broke edge cases, rewrote a second version with extra checks, burned several extra hours pushing context to 580K tokens—and still ended up popping a prompt asking whether to relax the criterion.
+
+Second, **side-quest creep during blocked windows**. While waiting for the test rig during Task A, `/goal`'s requirement to make "substantive authoritative progress" every round pushed the agent to invent side quests: writing auxiliary verification scripts for old runs, expanding unrelated edge-case tests across modules. Each piece looked thorough in isolation, but by the time the test rig freed up, the main thread was buried in side-quest code and logs.
+
+By contrast, in another long run where I jumped in mid-flight to ask, "Forget the implementation swap—did the core requirements pass?", confirming acceptable variance and pointing it straight to the next step saved hours of pointless thrashing.
+
+### 4. Control-Plane Friction Inside a Single CLI
+
+Beyond model drift, cramming multi-hour jobs into one terminal CLI introduced constant peripheral friction:
+
+- **Pre-authorization clashing with fine-grained guards**: Even after explicitly authorizing a 5-hour test budget and code sync up front, the built-in Guardian still paused mid-run whenever a single step exceeded a short default timeout or a sync list touched a local temp path. If I was away from my desk, the whole pipeline sat frozen.
+- **Awkward cross-model consultation**: Adding "consult a `6.2 Astra` subagent if unsure" in the prompt only worked inside one vendor's homogeneous CLI—it couldn't reproduce Phase 1's cross-ecosystem `Gemini Carbon + Astra + Sol` team.
+- **Costly command typos**: My favorite mishap happened while wrapping up a task—I typed `/goal claer` instead of `/goal clear`. The moment I hit Enter, a brand-new goal named `"claer"` launched immediately, forcing a panicked `Ctrl+C` and manual pause.
+
+## Stepping Back: What Layer Was Missing?
+
+Putting Phases 1 and 2 side by side makes the missing abstraction obvious:
+
+| Dimension | Phase 1: Manual Markdown Relay | Phase 2: Codex `/goal` Single-Thread Loop | Ideal Long-Horizon Workflow |
+| --- | --- | --- | --- |
+| **Context size** | Fresh session per leg, clean (~20–30 KB) | Every phase snowballs into 600K–785K tokens | **Separate thread per phase**, handing off structured conclusions and artifacts only |
+| **Multi-model division** | Native cross-vendor (`Carbon / Astra / Sol`) | Locked to one CLI and homogeneous subagents | **Unified cross-harness orchestration** matching planning, critique, and execution to each model's strengths |
+| **Drift & braking** | Human gate between legs—steady but tiring | Rigid literal thresholds; invents side quests when blocked | **Stage gates with explicit checkpoints** + remote human steering on demand |
+| **Human overhead** | Constant copy-pasting and nudging | Easy to start, painful to untangle once blocked or drifted | **Persistent server queue & synced state**—launch on desktop, approve or steer from anywhere |
+
+In short, **a long-horizon task should not mean stretching one session infinitely**. Reliable multi-hour execution is built from short, clean, single-purpose child sessions passing batons—while offloading Phase 1's tedious courier work (moving specs, switching windows, clicking approvals) to a model-agnostic **Control Plane**.
+
+## Scouting Phase 3: ACP and T3 Code
+
+Following that thread led me to the **ACP (Agent Client Protocol)** ecosystem and control-plane clients like **T3 Code** (`pingdotgg/t3code`).
+
+Previously, Codex, Claude Code, OpenCode, and pi all welded the inference loop and terminal UI together. ACP plays the same role for agents that LSP played for editors: decoupling the **agent harness** from the **interactive control plane**. Any local agent speaking ACP (or wrapped via an adapter) can be driven over one uniform protocol to create sessions, stream messages, inspect token usage, intercept tool approvals, and resume history.
+
+Looking through T3 Code's recently stabilized Orchestrator V2 design, four ideas hit my exact pain points:
+
+1. **Cross-provider `delegate_task` instead of single-thread loops**: A parent agent delegates phases to child threads running any provider or model. Each child absorbs its own noisy build and test logs in an isolated native session and hands back only verified conclusions—eliminating 785K-token snowballs at the root.
+2. **Drive already-logged-in local CLIs directly**: Codex, Claude Code, OpenCode, pi, Antigravity, or any local ACP command plugs into one server without reselling proxy tokens, while supporting mid-thread model swaps and branching forks.
+3. **Server-side queues and multi-device approvals**: Launch a long job from your desktop; if a timeout exception or borderline metric needs a judgment call while you are away, approve or send a `steer` message straight from your phone.
+4. **Native Git Worktree binding**: Parallel implementation or exploration threads work in isolated worktrees, letting you review diffs before merging anything into main.
+
+---
+
+## Phase 3 in Production: Two and a Half Weeks Living Inside Kettu
+
+While T3 Code caught my eye along the ACP trail, the control plane that actually took over my heavy daily engineering starting December 4 was **Kettu**, built on the same architectural premise. Rather than replacing underlying CLIs, it mounts local `codex`, `antigravity`, `pi`, `opencode`, and `deepseek` binaries under a unified interface and handles child-session dispatch, Git worktree isolation, event-driven wakeups, and workflow state machines.
+
+By December 21—about two and a half weeks of continuous real work—the session logs gave me a grounded dataset:
+
+- **Scale and coverage**: **169 total sessions** (**140 completed and archived**) across Project A, Project B, this blog, and ~20 quick scratch sessions for debugging or config checks, peaking at **33 sessions in one day** on December 16.
+- **True cross-harness mixing**: `codex` **90**, `antigravity` **61**, `pi` **12**, `opencode` **4**, `deepseek` **2**—no longer trapped inside one CLI.
+- **Subsession orchestration as the default**: **54 of 169 sessions were child sessions spawned by a parent** (`codex` 41, `antigravity` 10, `pi` 3). Infinitely stretched single threads quietly disappeared from heavy work.
+
+<TechnicalDemo name="kettu-sessions" title="Interactive Telemetry: 18-Day Kettu Sessions, Harness Mix & Parallel Timeline" lang="en" />
+
+### 1. Two Orchestration Patterns That Stuck: Session Trees and YAML Workflows
+
+In practice, work naturally split into two distinct patterns rather than forcing one rigid process everywhere.
+
+**Pattern A: Parent-as-Coordinator Session Trees (best for exploratory R&D and multi-round verification).**
+On Project B, a single long-lived coordinator session spawned **18 child sessions** across milestones: the parent (Gemini 4 Carbon) dispatched two parallel execution children (GPT-6.2 Sol editing separate modules), then spun up a clean **Astra child session** for independent auditing and full integration checks. The parent pulled back only verified verdicts and artifact paths, wrote the milestone summary, and archived the children. Across daily iterations on Projects A and B, attaching 4 to 8 specialized children under one parent became routine—coding, watching test runs, periodic health checks, summarizing metrics, even offloading grouped Git commits to a lightweight `pi` child.
+
+The stark contrast with Phase 2's `/goal`: **build outputs, verbose test logs, and remote command dumps stayed trapped inside short-lived child sessions**. The parent stayed crisp instead of swelling to 785K tokens.
+
+**Pattern B: Declarative YAML Workflow State Machines (best for well-scoped engineering deliveries).**
+I built a reusable 8-step template ("Requirements Clarification & Delivery") that hard-codes human decision gates directly into the state machine: multi-turn scoping (`collab`) → human route selection (`input`) → implementation (`auto`) → **human delivery & sign-off gate (`review`)** → verification launch → monitoring → final report.
+
+Two back-to-back **blog sprint deliveries** proved the value of this pattern immediately:
+
+1. **Serial delivery + heterogeneous cross-review (Phases 9 & 10)**: Step 1 paused at a human `review` gate to lock the acceptance checklist; Codex sequentially built UX features (custom 404, GitHub feedback links, OG share cards, staleness notices), content systems (series pages, auto-backlinks, TIL/projects/tools), and browser build verification; then instead of self-review, **Antigravity (Gemini Neon High)** ran an independent cross-review in a fresh Git worktree, caught and fixed edge-case bugs, and passed full verification (~43 minutes from scope lock to sign-off).
+2. **Interface lock + three-way parallel worktree fan-out (Phases 11 & 12)**: Step 1 again paused for human approval of ownership boundaries (`00:41`). Once released, the engine launched three isolated worktrees in parallel—"Reading Preferences & Resume," "Code Block & Selection Sharing," and "Static Exports & Reading Tools"—which finished almost shoulder to shoulder at `00:55`, `00:56`, and `00:59`. An integration stage merged all three, ran dual-site E2E and no-JS checks, and an independent verifier signed off at `01:10`. **Under 30 minutes from locked interfaces to merged acceptance.**
+
+```text
+01 Lock Ownership & Interfaces (review, human gate)
+  ├── Reading Preferences & Resume (isolated worktree)
+  ├── Code & Selection Sharing (isolated worktree)
+  └── Static Exports & Reading Tools (isolated worktree)
+        └── 03 Merge & Dual-Site Regression ── 04 Independent Acceptance
+```
+
+### 2. Heterogeneous Model Roles That Emerged Naturally
+
+Over two and a half weeks, each CLI settled into its natural lane without rigid top-down rules:
+
+- **Codex (GPT-6.2/6.3 Astra & Sol)**: heavy engineering, cross-file refactors, strict regression testing, and independent audits (more than half of all sessions: 90/169, and 41/54 child sessions).
+- **Antigravity (Gemini 4 Carbon / Neon / Hydrogen)**: upfront direction framing and proposal review, cross-model code review, milestone summaries, and periodic watchdogs.
+- **Pi**: fast operational chores—checking remote processes, restarting services, verifying status, and splitting clean Git commits (nearly all 12 sessions fell here).
+- **OpenCode / DeepSeek**: occasional early brainstorming, option comparisons, and quick tool tests.
+
+One subtle quality-of-life win is **event-driven wakeups**: parents never spin in polling loops waiting for children—the control plane wakes the parent automatically when a child finishes, and you can steer or cascade-stop a drifting child at any moment.
+
+### 3. Real Frictions and Boundaries Hit in Production
+
+The control plane cured 785K-token snowballs and 3-round blocked-audit spin, yet it is no silver bullet. Four practical frictions surfaced quickly:
+
+1. **Quota cutoffs and upstream instability still happen**: Mixing harnesses avoids putting all eggs in one basket, but individual channels still trip mid-flight. A scheduled Hydrogen watchdog child hit `Individual quota reached` and aborted; earlier, an OpenCode research session failed seven consecutive retries before I handed off to Antigravity. Smooth mid-task model handoff remains essential.
+2. **Cleaner context makes handoff quality the new bottleneck**: Fresh sessions per stage mean anything omitted upstream simply does not exist downstream. If Step 1's interface contract or acceptance checklist is fuzzy, parallel worktrees still collide at merge time. Often the highest-leverage step in a workflow is not coding—it is the opening `review` gate that locks scope.
+3. **Session proliferation adds housekeeping overhead**: Trading one 700M-token monster thread for clean short sessions meant accumulating **169 sessions** plus ~20 scratch threads in 18 days (archiving 140 of them kept the sidebar sane). Without disciplined archiving and knowing when to reuse vs. spawn, session lists clutter fast.
+4. **A GUI control plane does not replace the raw terminal**: Quick one-line ops checks or tiny fixes feel heavy inside a workflow engine, and cross-process orchestration carries its own scheduling and handoff overhead. Simple tasks still belong in single-turn terminal sessions.
+
+### 4. Daily Division of Labor with `tmux + pi + herdr`
+
+After coming full circle, the workbench is no longer an either-or choice—each layer owns the slice it does best:
+
+| Task Type | Go-To Tool | Why |
+| --- | --- | --- |
+| Process checks, restarts, minor config edits, grouped `git commit` | Raw terminal / `tmux` / `pi` | Instant startup, zero orchestration overhead, immediate feedback |
+| Multi-hour iterations mixing coding, test runs, and independent audits | **Kettu parent-child session trees** | Children absorb noisy logs, parent stays sharp, clean archival |
+| Parallel multi-module deliveries needing human gates or forced cross-model review | **Kettu YAML workflows + Git Worktrees** | Isolated branches, bounded rework, clean merge verification |
+| Long unattended background jobs themselves | Remote `tmux` sessions + lightweight watchdog | Processes survive client disconnects and network drops |
+
+Looking back across all three phases, the arc is surprisingly straightforward: **from moving Markdown files by hand to isolate context, to forcing single-thread `/goal` loops until context bloat broke them, to delegating session splitting, worktree isolation, approval gates, and cross-model reviews to an independent control plane.** Whether you use Kettu, T3 Code, or another ACP client, the underlying lesson is the same—once protocols decouple the control plane from the model harness, which CLI sits underneath matters far less than getting your phase boundaries, acceptance gates, and handoff contracts right.

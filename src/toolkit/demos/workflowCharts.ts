@@ -279,6 +279,237 @@ export const WORKFLOW_PARALLEL_TIMELINE: WorkflowTimelineItem[] = [
 
 export const WORKFLOW_TOTAL_MINUTES = 29;
 
+export const GOAL_CURVES_EN: Record<
+  "taskA" | "taskB",
+  { title: string; summary: string; points: ContextPoint[] }
+> = {
+  taskA: {
+    title: "Task A · 12 self-loop rounds (~4 hours)",
+    summary:
+      "Context climbed from 329K to 785K tokens before passive compaction cut it back to 146K.",
+    points: [
+      {
+        step: "Pt 1",
+        label: "End of Round 1",
+        tokensWan: 32.9,
+        note: "Initial repo exploration and early logs already fill 329K tokens.",
+      },
+      {
+        step: "Pt 2",
+        label: "Climbing",
+        tokensWan: 40.8,
+        note: "Build and test outputs keep appending to the same thread.",
+      },
+      {
+        step: "Pt 3",
+        label: "Mid-run",
+        tokensWan: 49.5,
+        note: "Side-quest verification scripts added while waiting for the test rig.",
+      },
+      {
+        step: "Pt 4",
+        label: "Heavy Floor",
+        tokensWan: 59.4,
+        note: "Every tool call now carries nearly 600K prefix tokens.",
+      },
+      {
+        step: "Pt 5",
+        label: "Near Limit",
+        tokensWan: 69.8,
+        note: "Prompted proactive compaction failed to stop context growth.",
+      },
+      {
+        step: "Pt 6",
+        label: "Pre-compact",
+        tokensWan: 78.5,
+        note: "Context ceiling hit; forced passive summarization imminent.",
+      },
+      {
+        step: "Compact",
+        label: "COMPACTED",
+        tokensWan: 14.6,
+        note: "Passively compressed to 146K tokens; subtle edge cases had to be re-read from disk.",
+        compacted: true,
+      },
+    ],
+  },
+  taskB: {
+    title: "Task B · 5h 15m self-loop",
+    summary: "Context similarly snowballed from 259K to 782K tokens before passive compaction.",
+    points: [
+      {
+        step: "Pt 1",
+        label: "End of Round 1",
+        tokensWan: 25.9,
+        note: "Read frozen spec and started core module refactor.",
+      },
+      {
+        step: "Pt 2",
+        label: "Regression",
+        tokensWan: 40.1,
+        note: "Primary metrics passed; one secondary check missed threshold by a hair.",
+      },
+      {
+        step: "Pt 3",
+        label: "Deep Dive",
+        tokensWan: 53.0,
+        note: "Fixated on threshold and built an alternative prototype.",
+      },
+      {
+        step: "Pt 4",
+        label: "Rework",
+        tokensWan: 63.8,
+        note: "Rewrote again with extra checks as context kept expanding.",
+      },
+      {
+        step: "Pt 5",
+        label: "Pre-compact",
+        tokensWan: 78.2,
+        note: "Hit context ceiling and compacted; still required human judgment on criteria.",
+      },
+    ],
+  },
+};
+
+export const GOAL_TOTAL_TOKENS_EN: GoalTotalItem[] = [
+  {
+    id: "run-1",
+    label: "Long Run A",
+    duration: "~4–5 hours",
+    totalYi: 1.82,
+    note: "Cumulative scanned tokens across the entire thread (including cached prefix reads).",
+  },
+  {
+    id: "run-2",
+    label: "Long Run B",
+    duration: "~4–5 hours",
+    totalYi: 2.3,
+    note: "At high context floors, every tool call repeatedly scans hundreds of thousands of tokens.",
+  },
+  {
+    id: "run-3",
+    label: "Long Run C",
+    duration: "~4–5 hours",
+    totalYi: 2.37,
+    note: "Incremental goal counters looked modest while cumulative thread scans topped 237M.",
+  },
+  {
+    id: "run-4",
+    label: "Long Run D",
+    duration: "~5+ hours",
+    totalYi: 3.4,
+    note: "Highest cumulative token scan among the four typical 4–5 hour runs.",
+  },
+  {
+    id: "run-5",
+    label: "58-Round Thread",
+    duration: "Multi-day",
+    totalYi: 7.0,
+    note: "A reused 58-round cross-day thread reached 700M cumulative scanned tokens.",
+  },
+];
+
+export const KETTU_HARNESS_EN: HarnessStatItem[] = [
+  {
+    id: "codex",
+    label: "Codex",
+    total: 90,
+    child: 41,
+    role: "Heavy implementation, cross-file refactors, strict regression suites, and independent audits.",
+  },
+  {
+    id: "antigravity",
+    label: "Antigravity",
+    total: 61,
+    child: 10,
+    role: "Upfront scoping, cross-model code reviews, milestone summaries, and scheduled watchdogs.",
+  },
+  {
+    id: "pi",
+    label: "Pi",
+    total: 12,
+    child: 3,
+    role: "Fast ops chores: remote process checks, service restarts, status verification, grouped commits.",
+  },
+  {
+    id: "opencode",
+    label: "OpenCode",
+    total: 4,
+    child: 0,
+    role: "Early architectural brainstorming and option comparisons.",
+  },
+  {
+    id: "deepseek",
+    label: "DeepSeek",
+    total: 2,
+    child: 0,
+    role: "Lightweight tool testing and quick Q&A.",
+  },
+];
+
+export const KETTU_PROJECTS_EN: ProjectHarnessItem[] = [
+  { label: "Project A", counts: { codex: 27, antigravity: 25, pi: 6, opencode: 1 } },
+  { label: "Project B", counts: { codex: 42, antigravity: 26, pi: 2, opencode: 3 } },
+  { label: "Blog Refactor", counts: { codex: 11, antigravity: 3 } },
+  { label: "Scratch & Debugging", counts: { codex: 10, antigravity: 7, pi: 4, deepseek: 2 } },
+];
+
+export const WORKFLOW_PARALLEL_TIMELINE_EN: WorkflowTimelineItem[] = [
+  {
+    id: "scope",
+    label: "01 Lock Ownership & Interfaces",
+    startMin: 0,
+    endMin: 1,
+    kind: "review",
+    detail:
+      "00:41 Human review gate locking interface contracts to prevent parallel merge conflicts.",
+  },
+  {
+    id: "reader",
+    label: "Reading Prefs & Resume",
+    startMin: 1,
+    endMin: 14,
+    kind: "parallel",
+    detail:
+      "00:41–00:55 Built typography controls, focus mode, and per-post resume in an isolated worktree.",
+  },
+  {
+    id: "sharing",
+    label: "Code & Selection Sharing",
+    startMin: 1,
+    endMin: 15,
+    kind: "parallel",
+    detail:
+      "00:41–00:56 Built collapsible/fullscreen code blocks, heading anchors, and selection sharing in an isolated worktree.",
+  },
+  {
+    id: "content",
+    label: "Static Exports & Reading Tools",
+    startMin: 1,
+    endMin: 18,
+    kind: "parallel",
+    detail:
+      "00:41–00:59 Built Markdown/code exports, llms.txt, and interactive tmux demo in an isolated worktree.",
+  },
+  {
+    id: "integrate",
+    label: "03 Merge & Dual-Site Checks",
+    startMin: 18,
+    endMin: 27,
+    kind: "integrate",
+    detail:
+      "00:59–01:08 Merged all three branches and ran dual-site E2E, privacy, and no-JS checks.",
+  },
+  {
+    id: "accept",
+    label: "04 Independent Acceptance",
+    startMin: 27,
+    endMin: 29,
+    kind: "accept",
+    detail: "01:08–01:10 Audited diffs and deliverables; accepted.",
+  },
+];
+
 export function scaleLinear(
   value: number,
   domainMax: number,

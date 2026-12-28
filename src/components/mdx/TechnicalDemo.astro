@@ -4,13 +4,17 @@ import type { DemoName } from "../demos/loader";
 interface Props {
   name: DemoName;
   title: string;
+  lang?: "zh-CN" | "en";
 }
-const {name, title} = Astro.props;
+const { name, title, lang = "zh-CN" } = Astro.props;
+const isEn = lang === "en";
 ---
-<technical-demo data-pagefind-ignore data-demo={name}>
+<technical-demo data-pagefind-ignore data-demo={name} data-lang={lang}>
   <details>
     <summary>{title}</summary>
     <div data-demo-body></div>
-    <noscript>需要启用 JavaScript 才能操作演示。</noscript>
+    <noscript>
+      {isEn ? "JavaScript is required to interact with this demo." : "需要启用 JavaScript 才能操作演示。"}
+    </noscript>
   </details>
 </technical-demo>

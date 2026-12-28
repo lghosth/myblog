@@ -3,8 +3,11 @@ import { render } from "solid-js/web";
 import {
   KETTU_DAILY,
   KETTU_HARNESS,
+  KETTU_HARNESS_EN,
   KETTU_PROJECTS,
+  KETTU_PROJECTS_EN,
   WORKFLOW_PARALLEL_TIMELINE,
+  WORKFLOW_PARALLEL_TIMELINE_EN,
   WORKFLOW_TOTAL_MINUTES,
   projectTotal,
   scaleLinear,
@@ -47,7 +50,12 @@ const PAD = { top: 20, right: 16, bottom: 38, left: 36 };
 const PLOT_W = SVG_W - PAD.left - PAD.right;
 const PLOT_H = SVG_H - PAD.top - PAD.bottom;
 
-export default function KettuStatsDemo() {
+export default function KettuStatsDemo(props: { isEn?: boolean }) {
+  const isEn = () => Boolean(props.isEn);
+  const harnessList = () => (isEn() ? KETTU_HARNESS_EN : KETTU_HARNESS);
+  const projectList = () => (isEn() ? KETTU_PROJECTS_EN : KETTU_PROJECTS);
+  const timelineList = () => (isEn() ? WORKFLOW_PARALLEL_TIMELINE_EN : WORKFLOW_PARALLEL_TIMELINE);
+
   const [tab, setTab] = createSignal<Tab>("daily");
   const [dailyMode, setDailyMode] = createSignal<DailyMode>("stacked");
   const [selectedDayIdx, setSelectedDayIdx] = createSignal(12); // 12-16 峰值日
@@ -62,72 +70,77 @@ export default function KettuStatsDemo() {
       : Math.max(...KETTU_DAILY.map((d) => d.total)),
   );
   const selectedDay = createMemo(() => KETTU_DAILY[selectedDayIdx()] ?? KETTU_DAILY[0]);
-  const selectedHarness = createMemo(() => KETTU_HARNESS[selectedHarnessIdx()] ?? KETTU_HARNESS[0]);
+  const selectedHarness = createMemo(() => harnessList()[selectedHarnessIdx()] ?? harnessList()[0]);
   const selectedHarnessStats = createMemo(() =>
     summarizeHarness(selectedHarness(), dailySummary.total),
   );
-  const selectedProject = createMemo(
-    () => KETTU_PROJECTS[selectedProjectIdx()] ?? KETTU_PROJECTS[0],
-  );
-  const selectedStep = createMemo(
-    () => WORKFLOW_PARALLEL_TIMELINE[selectedStepIdx()] ?? WORKFLOW_PARALLEL_TIMELINE[0],
-  );
+  const selectedProject = createMemo(() => projectList()[selectedProjectIdx()] ?? projectList()[0]);
+  const selectedStep = createMemo(() => timelineList()[selectedStepIdx()] ?? timelineList()[0]);
   const maxProjectTotal = Math.max(...KETTU_PROJECTS.map(projectTotal));
 
   return (
     <div class="wf-chart-box">
       <p class="wf-chart-intro">
-        统计自 2026-12-04 ～ 12-21 本地 Kettu 会话（已脱敏）：共 {dailySummary.total} 个会话、
-        {dailySummary.child} 个派生子会话。
+        {isEn()
+          ? `Aggregated from sanitized local Kettu sessions (2026-12-04 to 12-21): ${dailySummary.total} total sessions, including ${dailySummary.child} spawned child sessions.`
+          : `统计自 2026-12-04 ～ 12-21 本地 Kettu 会话（已脱敏）：共 ${dailySummary.total} 个会话、${dailySummary.child} 个派生子会话。`}
       </p>
 
-      <div class="wf-chart-tabs" role="group" aria-label="选择统计维度">
+      <div
+        class="wf-chart-tabs"
+        role="group"
+        aria-label={isEn() ? "Select metric view" : "选择统计维度"}
+      >
         <button type="button" aria-pressed={tab() === "daily"} onClick={() => setTab("daily")}>
-          按日趋势 (18天)
+          {isEn() ? "Daily Trend (18d)" : "按日趋势 (18天)"}
         </button>
         <button type="button" aria-pressed={tab() === "harness"} onClick={() => setTab("harness")}>
-          Harness 构成
+          {isEn() ? "Harness Mix" : "Harness 构成"}
         </button>
         <button
           type="button"
           aria-pressed={tab() === "projects"}
           onClick={() => setTab("projects")}
         >
-          任务类型分布
+          {isEn() ? "By Project" : "任务类型分布"}
         </button>
         <button
           type="button"
           aria-pressed={tab() === "timeline"}
           onClick={() => setTab("timeline")}
         >
-          三路并行时间线
+          {isEn() ? "3-Way Timeline" : "三路并行时间线"}
         </button>
       </div>
 
       <Switch>
         <Match when={tab() === "daily"}>
           <div>
-            <div class="wf-chart-filters" role="group" aria-label="按日显示方式">
+            <div
+              class="wf-chart-filters"
+              role="group"
+              aria-label={isEn() ? "Daily display mode" : "按日显示方式"}
+            >
               <button
                 type="button"
                 aria-pressed={dailyMode() === "stacked"}
                 onClick={() => setDailyMode("stacked")}
               >
-                堆叠（主 + 子）
+                {isEn() ? "Stacked (Parent + Child)" : "堆叠（主 + 子）"}
               </button>
               <button
                 type="button"
                 aria-pressed={dailyMode() === "total"}
                 onClick={() => setDailyMode("total")}
               >
-                仅看总数
+                {isEn() ? "Total Only" : "仅看总数"}
               </button>
               <button
                 type="button"
                 aria-pressed={dailyMode() === "child"}
                 onClick={() => setDailyMode("child")}
               >
-                仅看派生子会话
+                {isEn() ? "Child Sessions Only" : "仅看派生子会话"}
               </button>
             </div>
 
@@ -135,7 +148,9 @@ export default function KettuStatsDemo() {
               class="wf-chart-svg"
               viewBox={`0 0 ${SVG_W} ${SVG_H}`}
               role="img"
-              aria-label="18 天 Kettu 每日会话数量柱状图"
+              aria-label={
+                isEn() ? "18-day Kettu daily session counts" : "18 天 Kettu 每日会话数量柱状图"
+              }
             >
               <For each={[0, 10, 20, 30]}>
                 {(tick) => {
@@ -226,25 +241,32 @@ export default function KettuStatsDemo() {
             <div class="wf-chart-legend">
               <span>
                 <i class="wf-chart-dot" style={{ background: "var(--wf-codex)" }} />
-                独立会话 / 工作流步骤
+                {isEn() ? "Standalone / Workflow Steps" : "独立会话 / 工作流步骤"}
               </span>
               <span>
                 <i class="wf-chart-dot" style={{ background: "var(--wf-antigravity)" }} />
-                父会话派生的子会话
+                {isEn() ? "Parent-Spawned Child Sessions" : "父会话派生的子会话"}
               </span>
             </div>
 
             <div class="wf-chart-detail" aria-live="polite">
               <strong>
-                {selectedDay().date}：共 {selectedDay().total} 个会话（其中派生子会话{" "}
-                {selectedDay().child} 个）
+                {isEn()
+                  ? `${selectedDay().date}: ${selectedDay().total} total sessions (${selectedDay().child} child sessions)`
+                  : `${selectedDay().date}：共 ${selectedDay().total} 个会话（其中派生子会话 ${selectedDay().child} 个）`}
               </strong>
               <span>
                 {selectedDay().date === "12-16"
-                  ? "单日峰值日：多轮任务并行与独立审计集中推进。"
+                  ? isEn()
+                    ? "Peak day: parallel implementation bursts and independent audits running concurrently."
+                    : "单日峰值日：多轮任务并行与独立审计集中推进。"
                   : selectedDay().date === "12-20" || selectedDay().date === "12-21"
-                    ? "这两天博客收工的 YAML 工作流步骤由引擎直调，不计入父子会话树的 child 计数。"
-                    : "点击任意柱子可切换查看当日明细。"}
+                    ? isEn()
+                      ? "Blog sprint YAML workflow steps were dispatched directly by the engine and are not counted as parent-child spawns."
+                      : "这两天博客收工的 YAML 工作流步骤由引擎直调，不计入父子会话树的 child 计数。"
+                    : isEn()
+                      ? "Click any bar to inspect that day's breakdown."
+                      : "点击任意柱子可切换查看当日明细。"}
               </span>
             </div>
           </div>
@@ -252,8 +274,12 @@ export default function KettuStatsDemo() {
 
         <Match when={tab() === "harness"}>
           <div>
-            <div class="wf-chart-bars" role="group" aria-label="Harness 会话构成">
-              <For each={KETTU_HARNESS}>
+            <div
+              class="wf-chart-bars"
+              role="group"
+              aria-label={isEn() ? "Harness session breakdown" : "Harness 会话构成"}
+            >
+              <For each={harnessList()}>
                 {(item, index) => {
                   const stats = summarizeHarness(item, dailySummary.total);
                   return (
@@ -290,14 +316,16 @@ export default function KettuStatsDemo() {
               </For>
             </div>
             <div class="wf-chart-legend">
-              <span>深色：独立主会话 / 工作流步骤</span>
-              <span>浅色：父会话派生子会话</span>
+              <span>
+                {isEn() ? "Solid: Standalone / Workflow Steps" : "深色：独立主会话 / 工作流步骤"}
+              </span>
+              <span>{isEn() ? "Light: Parent-Spawned Children" : "浅色：父会话派生子会话"}</span>
             </div>
             <div class="wf-chart-detail" aria-live="polite">
               <strong>
-                {selectedHarness().label}：{selectedHarness().total} 个（占{" "}
-                {selectedHarnessStats().sharePct}%），其中子会话 {selectedHarness().child} 个（
-                {selectedHarnessStats().childPct}%）
+                {isEn()
+                  ? `${selectedHarness().label}: ${selectedHarness().total} (${selectedHarnessStats().sharePct}%), including ${selectedHarness().child} child sessions (${selectedHarnessStats().childPct}%)`
+                  : `${selectedHarness().label}：${selectedHarness().total} 个（占 ${selectedHarnessStats().sharePct}%），其中子会话 ${selectedHarness().child} 个（${selectedHarnessStats().childPct}%）`}
               </strong>
               <span>{selectedHarness().role}</span>
             </div>
@@ -306,8 +334,12 @@ export default function KettuStatsDemo() {
 
         <Match when={tab() === "projects"}>
           <div>
-            <div class="wf-chart-bars" role="group" aria-label="按脱敏项目归属的分布">
-              <For each={KETTU_PROJECTS}>
+            <div
+              class="wf-chart-bars"
+              role="group"
+              aria-label={isEn() ? "Distribution by sanitized project" : "按脱敏项目归属的分布"}
+            >
+              <For each={projectList()}>
                 {(proj, index) => {
                   const sum = projectTotal(proj);
                   return (
@@ -343,7 +375,7 @@ export default function KettuStatsDemo() {
               </For>
             </div>
             <div class="wf-chart-legend">
-              <For each={KETTU_HARNESS}>
+              <For each={harnessList()}>
                 {(item) => (
                   <span>
                     <i class="wf-chart-dot" style={{ background: HARNESS_COLOR[item.id] }} />
@@ -354,12 +386,14 @@ export default function KettuStatsDemo() {
             </div>
             <div class="wf-chart-detail" aria-live="polite">
               <strong>
-                {selectedProject().label}：共 {projectTotal(selectedProject())} 个会话
+                {isEn()
+                  ? `${selectedProject().label}: ${projectTotal(selectedProject())} sessions`
+                  : `${selectedProject().label}：共 ${projectTotal(selectedProject())} 个会话`}
               </strong>
               <span>
                 {HARNESS_ORDER.filter((hid) => (selectedProject().counts[hid] ?? 0) > 0)
                   .map((hid) => {
-                    const label = KETTU_HARNESS.find((h) => h.id === hid)?.label ?? hid;
+                    const label = harnessList().find((h) => h.id === hid)?.label ?? hid;
                     return `${label} ${selectedProject().counts[hid]}`;
                   })
                   .join(" · ")}
@@ -370,8 +404,12 @@ export default function KettuStatsDemo() {
 
         <Match when={tab() === "timeline"}>
           <div>
-            <div class="wf-chart-bars" role="group" aria-label="博客三路并行工作流时间线">
-              <For each={WORKFLOW_PARALLEL_TIMELINE}>
+            <div
+              class="wf-chart-bars"
+              role="group"
+              aria-label={isEn() ? "3-way parallel workflow timeline" : "博客三路并行工作流时间线"}
+            >
+              <For each={timelineList()}>
                 {(step, index) => {
                   const pos = timelinePercent(step, WORKFLOW_TOTAL_MINUTES);
                   return (
@@ -410,5 +448,8 @@ export default function KettuStatsDemo() {
 }
 
 export function mount(target: HTMLElement) {
-  return render(() => <KettuStatsDemo />, target);
+  const isEn =
+    target.closest("[data-lang]")?.getAttribute("data-lang") === "en" ||
+    document.documentElement.lang.toLowerCase().startsWith("en");
+  return render(() => <KettuStatsDemo isEn={isEn} />, target);
 }
