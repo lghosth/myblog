@@ -695,61 +695,83 @@ body {
    Tables
    ============================================ */
 
-/* Markdown 直接输出的宽表格只在表格内部滚动。 */
-@media (max-width: 768px) {
-  .md .post-content > table {
-    display: block;
-    max-width: 100%;
-    overflow-x: auto;
-  }
-}
-
 .table-container {
-  overflow: auto;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 1.5rem 0;
+  border: 1px solid color-mix(in srgb, var(--grey-3) 85%, transparent);
+  border-radius: 0.625rem;
+  background: var(--grey-0);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--grey-9, #000) 4%, transparent);
 }
 
+.md table,
 .table-container table {
   border-collapse: collapse;
   border-spacing: 0;
-  font-size: 0.875rem;
-  margin: 0 0 1.25rem 0;
   width: 100%;
-  overflow: auto;
-}
-
-.table-container table tbody tr:nth-of-type(even) {
+  min-width: 100%;
+  margin: 1.5rem 0;
+  font-size: 0.875rem;
+  line-height: 1.65;
+  color: var(--grey-7);
   background: var(--grey-0);
+  font-variant-numeric: tabular-nums;
 }
 
-.table-container table tbody tr:hover {
-  background: var(--grey-2);
+.table-container table {
+  margin: 0;
 }
 
-.table-container table caption,
-.table-container table th,
-.table-container table td {
-  font-weight: normal;
-  padding: 0.5rem;
+.md table thead th,
+.table-container table thead th {
+  background: color-mix(in srgb, var(--grey-2) 80%, transparent);
+  color: var(--grey-8, var(--grey-7));
+  font-weight: 600;
+  font-size: 0.8125rem;
+  letter-spacing: 0.015em;
+  padding: 0.72rem 1rem;
   text-align: left;
   vertical-align: middle;
+  border-bottom: 1.5px solid var(--grey-3);
+  white-space: nowrap;
 }
 
-.table-container table th,
+.md table td,
 .table-container table td {
-  border: 0.0625rem solid var(--grey-3);
-  border-bottom: 0.1875rem solid var(--grey-3);
+  padding: 0.72rem 1rem;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid color-mix(in srgb, var(--grey-3) 55%, transparent);
 }
 
-.table-container table th {
-  font-weight: 700;
-  padding-bottom: 0.625rem;
-  text-align: center;
+.md table tbody tr:last-child td,
+.table-container table tbody tr:last-child td {
+  border-bottom: none;
 }
 
-.table-container table td {
-  border-bottom-width: 0.0625rem;
+.md table tbody tr:nth-of-type(even),
+.table-container table tbody tr:nth-of-type(even) {
+  background: color-mix(in srgb, var(--grey-2) 32%, transparent);
 }
 
+.md table tbody tr:hover,
+.table-container table tbody tr:hover {
+  background: color-mix(in srgb, var(--color-pink-light) 28%, transparent);
+  transition: background-color 0.15s ease;
+}
+
+.md table td code,
+.md table th code,
+.table-container table td code,
+.table-container table th code {
+  font-size: 0.82em;
+  padding: 0.12em 0.35em;
+}
+
+.md table td p:last-child,
+.md table td pre:last-child,
+.md table td .highlight:last-child,
 .table-container table td p:last-child,
 .table-container table td pre:last-child,
 .table-container table td .highlight:last-child {

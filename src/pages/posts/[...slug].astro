@@ -36,6 +36,7 @@ import { toPostHref, toShareImageHref, toTagHref } from "@/toolkit/posts/url";
 import { wrapRenderedCodeBlocks } from "@/toolkit/wrapRenderedCodeBlocks";
 import { wrapRenderedImages } from "@/toolkit/wrapRenderedImages";
 import { wrapCodeGroups } from "@/toolkit/wrapCodeGroups";
+import { wrapRenderedTables } from "@/toolkit/wrapRenderedTables";
 import { wrapExternalLinks } from "@/toolkit/wrapExternalLinks";
 
 import ArticleEnhancements from "@/components/post/ArticleEnhancements.astro";
@@ -99,9 +100,11 @@ export async function getStaticPaths() {
       const { Content, headings } = await render(post);
 
       const renderedHtml = wrapExternalLinks(
-        wrapRenderedImages(
-          wrapCodeGroups(
-            wrapRenderedCodeBlocks(await container.renderToString(Content)),
+        wrapRenderedTables(
+          wrapRenderedImages(
+            wrapCodeGroups(
+              wrapRenderedCodeBlocks(await container.renderToString(Content)),
+            ),
           ),
         ),
         { siteUrl: import.meta.env.SITE },
