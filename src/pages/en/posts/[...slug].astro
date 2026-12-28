@@ -1,0 +1,360 @@
+---
+import { readFileSync } from "node:fs";
+import IssueLink from "@/components/IssueLink.astro";
+import { correctionIssue } from "@/toolkit/posts/issues";
+import { articleDates } from "@/toolkit/posts/articleAgeDays";
+import Layout from "@/layouts/Layout.astro";
+import Breadcrumb from "@/components/post/Breadcrumb.astro";
+import PostHeader from "@/components/post/PostHeader.astro";
+import PostFooter from "@/components/post/PostFooter.astro";
+import WalineComments from "@/components/post/WalineComments.astro";
+import ArticleAgeWarning from "@/components/post/ArticleAgeWarning.astro";
+import AiSummaryCard from "@/components/post/AiSummaryCard.astro";
+import AiSimilarPosts from "@/components/post/AiSimilarPosts.astro";
+import { articleStats } from "@/toolkit/posts/calculateStats";
+import { postRecommendations } from "@/toolkit/posts/postRecommendations";
+import ReadingLinks from "@/components/post/ReadingLinks.astro";
+import ReadingPreferences from "@/components/post/ReadingPreferences.astro";
+import ReadingTools from "@/components/post/ReadingTools.astro";
+import { topics } from "@/content/reading";
+import { buildBacklinks } from "@/toolkit/posts/backlinks";
+import {
+  buildSeries,
+  publicSources,
+  seriesPosition,
+  type ReadingSource,
+} from "@/toolkit/posts/reading";
+import PostNav from "@/components/post/PostNav.astro";
+import PostShare from "@/components/post/PostShare";
+import { resolveExcerpt } from "@/toolkit/posts/excerpt";
+import { getT } from "@/i18n";
+import { getCollection, render } from "astro:content";
+import themeConfig from "@/theme.config";
+import type { TocItem, QuickNavigation } from "@/components/sidebar/SidebarTypes";
+import { createPostContentContainer } from "@/toolkit/posts/createPostContentContainer";
+import { toPostHref, toShareImageHref, toTagHref } from "@/toolkit/posts/url";
+import { wrapRenderedCodeBlocks } from "@/toolkit/wrapRenderedCodeBlocks";
+import { wrapRenderedImages } from "@/toolkit/wrapRenderedImages";
+import { wrapCodeGroups } from "@/toolkit/wrapCodeGroups";
+import { wrapRenderedTables } from "@/toolkit/wrapRenderedTables";
+import { wrapExternalLinks } from "@/toolkit/wrapExternalLinks";
+import { filterPostsByLocale, stripPostLocalePrefix } from "@/toolkit/i18n/paths";
+
+import ArticleEnhancements from "@/components/post/ArticleEnhancements.astro";
+import "@/styles/post.css";
+import "@/styles/spoiler.css";
+import katexStyles from "katex/dist/katex-swap.min.css?url";
+import { avatar } from "@/components/Images.astro";
+
+export async function getStaticPaths() {
+  const posts = filterPostsByLocale(await getCollection("posts"), "en");
+  const sortedPosts = posts
+    .filter((post) => !post.data.draft && !post.data.encrypted)
+    .toSorted((a, b) => b.data.date.getTime() - a.data.date.getTime());
+
+  const ai = themeConfig.aiContent;
+  const recommend = ai?.aiRecommend;
+  const sources = publicSources(sortedPosts, "en");
+  const publicSlugs = new Set(sources.keys());
+  const series = buildSeries(sources, topics, "en");
+  const positions = new Map(sortedPosts.map((p, index) => [p.id, index]));
+
+  const container = await createPostContentContainer();
+
+  const pages = await Promise.all(
+    sortedPosts.map(async (post) => {
+      const index = positions.get(post.id);
+      const prevPost = index === undefined ? undefined : sortedPosts[index - 1];
+      const nextPost = index === undefined ? undefined : sortedPosts[index + 1];
+
+      const categories = post.data.categories || [];
+      const relatedPosts =
+        categories.length > 0
+          ? sortedPosts
+              .filter(
+                (p) =>
+                  p.id !== post.id &&
+                  p.data.categories?.some((c) => categories.includes(c)),
+              )
+              .slice(0, 10)
+              .map((p) => ({
+                slug: p.id,
+                title: p.data.title,
+                date: p.data.date,
+                category: p.data.categories?.[0],
+              }))
+          : [];
+
+      const { Content, headings } = await render(post);
+      const renderedContentHtml = wrapExternalLinks(
+        wrapRenderedTables(
+          wrapRenderedImages(
+            wrapCodeGroups(
+              wrapRenderedCodeBlocks(await container.renderToString(Content)),
+            ),
+          ),
+        ),
+        { siteUrl: import.meta.env.SITE },
+      );
+
+      return {
+        // 剥离 en/ 前缀，与中文 /posts/<slug>/ 形成 /en/posts/<slug>/ 完美镜像
+        params: { slug: stripPostLocalePrefix(post.id) },
+        props: {
+          post,
+          prevPost: prevPost
+            ? {
+                title: prevPost.data.title,
+                slug: prevPost.id,
+                category: prevPost.data.categories?.[0],
+                cover: prevPost.data.cover,
+              }
+            : undefined,
+          nextPost: nextPost
+            ? {
+                title: nextPost.data.title,
+                slug: nextPost.id,
+                category: nextPost.data.categories?.[0],
+                cover: nextPost.data.cover,
+              }
+            : undefined,
+          recommendations:
+            ai?.enable && recommend?.enable !== false
+              ? postRecommendations(post, publicSlugs, recommend?.limit, recommend?.minSimilarity)
+              : [],
+          relatedPosts,
+          renderedContentHtml,
+          headings,
+        },
+      };
+    }),
+  );
+
+  const bodies = new Map(pages.map(({ props }) => [props.post.id, props.renderedContentHtml]));
+  const backlinks = buildBacklinks(sources, bodies, import.meta.env.SITE);
+
+  return pages.map(({ params, props }) => ({
+    params,
+    props: {
+      ...props,
+      series: seriesPosition(series, props.post.id),
+      backlinks: backlinks.get(props.post.id) ?? [],
+    },
+  }));
+}
+
+interface Props {
+  series: ReturnType<typeof seriesPosition>;
+  backlinks: ReadingSource[];
+  post: import("astro:content").CollectionEntry<"posts">;
+  prevPost?: {
+    title: string;
+    slug: string;
+    category?: string;
+    cover?: import("astro").ImageMetadata | string;
+  };
+  nextPost?: {
+    title: string;
+    slug: string;
+    category?: string;
+    cover?: import("astro").ImageMetadata | string;
+  };
+  recommendations: ReturnType<typeof postRecommendations>;
+  relatedPosts: {
+    slug: string;
+    title: string;
+    date: Date;
+    category?: string;
+  }[];
+  renderedContentHtml: string;
+  headings: import("astro:content").RenderResult["headings"];
+}
+
+const {
+  post,
+  series,
+  backlinks,
+  prevPost,
+  nextPost,
+  relatedPosts,
+  recommendations,
+  renderedContentHtml,
+  headings,
+} = Astro.props as Props;
+
+const t = getT("en");
+const toc: TocItem[] = headings.map((h) => ({
+  id: h.slug,
+  text: h.text,
+  level: h.depth,
+}));
+
+const navigation: QuickNavigation = {
+  prevUrl: prevPost ? toPostHref(prevPost.slug, "en") : undefined,
+  prevTitle: prevPost?.title,
+  nextUrl: nextPost ? toPostHref(nextPost.slug, "en") : undefined,
+  nextTitle: nextPost?.title,
+};
+
+const { wordCount, readTime } = articleStats(post.body ?? "");
+const siteConfig = themeConfig.sidebar || {};
+const author = siteConfig.author || "Author";
+const siteName = themeConfig.siteName || "Site";
+
+const postPath = toPostHref(post.id, "en");
+const { date, updated, verifiedAt } = articleDates(post.data, Date.now(), () =>
+  post.filePath ? readFileSync(post.filePath, "utf8") : "",
+);
+const shareImage = new URL(toShareImageHref(post.id), Astro.site);
+const permalink = import.meta.env.SITE
+  ? new URL(postPath, import.meta.env.SITE).toString()
+  : postPath;
+const ai = themeConfig.aiContent;
+const summary = post.data.ai?.summary;
+const description =
+  resolveExcerpt(post, { length: 150 }).replace(/\s+/g, " ") || post.data.title;
+const postShareConfig = themeConfig.postShare || {};
+const postMeta = {
+  date: post.data.date,
+  wordCount,
+  readTime,
+};
+---
+
+<Layout
+  locale="en"
+  toc={toc}
+  relatedPosts={relatedPosts}
+  currentSlug={post.id}
+  navigation={navigation}
+  pageTitle={post.data.title}
+  description={description}
+  postMeta={postMeta}
+  pageCover={post.data.cover}
+>
+  <Fragment slot="head">
+    {renderedContentHtml.includes('class="katex') && <link rel="stylesheet" href={katexStyles} />}
+    <meta property="og:image" content={shareImage.href} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={post.data.title} />
+    <meta name="twitter:card" content="summary_large_image" />
+    {updated && <meta property="article:modified_time" content={updated.toISOString()} />}
+  </Fragment>
+
+  <Fragment>
+    <div class="article wrap">
+      <Breadcrumb categories={post.data.categories ?? undefined} />
+
+      <article
+        itemscope
+        itemtype="http://schema.org/Article"
+        class="post block"
+        data-pagefind-body
+        lang="en"
+      >
+        <link itemprop="mainEntityOfPage" href={permalink} />
+
+        <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+          <meta itemprop="image" content={avatar.src} />
+          <meta itemprop="name" content={author} />
+          <meta itemprop="description" content={siteName} />
+        </span>
+
+        <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+          <meta itemprop="name" content={siteName} />
+        </span>
+
+        <PostHeader
+          title={post.data.title}
+          date={date}
+          updated={updated}
+          verifiedAt={verifiedAt}
+          wordCount={wordCount}
+          readingTime={readTime}
+        />
+
+        <ArticleAgeWarning date={date} verifiedAt={verifiedAt} />
+        {
+          ai?.enable && ai.aiSummary?.enable !== false && (
+            <AiSummaryCard
+              title="AI Summary"
+              showModel={ai.aiSummary?.showModel}
+              summary={summary?.summary?.trim() || post.data.ai_summary?.trim() || post.data.summary}
+              model={summary?.model ?? post.data.ai_model}
+            />
+          )
+        }
+
+        <ReadingPreferences postId={post.id} />
+        <ReadingTools post={post} />
+
+        <div class="body md" itemprop="articleBody">
+          <div class="post-content" data-public-post set:html={renderedContentHtml} />
+
+          {
+            post.data.tags && post.data.tags.length > 0 && (
+              <div class="tags">
+                {post.data.tags.map((tag) => (
+                  <a href={toTagHref(tag, "en")} rel="tag">
+                    <i class="icon i-ri-price-tag-3-line" />
+                    {tag}
+                  </a>
+                ))}
+              </div>
+            )
+          }
+        </div>
+
+        <ReadingLinks series={series} backlinks={backlinks} />
+        <IssueLink href={correctionIssue(post.data.title, permalink)}>
+          Suggest a correction
+        </IssueLink>
+
+        <PostFooter
+          permalink={permalink}
+          title={post.data.title}
+          author={author}
+          siteName={siteName}
+          showCopyright={true}
+          showReward={false}
+          license={post.data.license}
+        />
+
+        {
+          postShareConfig.enable !== false && (
+            <PostShare
+              client:idle
+              locale="en"
+              url={permalink}
+              title={post.data.title}
+              copyTitle={postShareConfig.copyTitle === true}
+              qrCode={postShareConfig.qrCode !== false}
+            />
+          )
+        }
+
+        {
+          recommendations.length > 0 && (
+            <AiSimilarPosts posts={recommendations} title={t("sidebar.relatedPosts")} />
+          )
+        }
+      </article>
+    </div>
+
+    <PostNav
+      prevPost={prevPost}
+      nextPost={nextPost}
+      nextGradientCover={themeConfig.cover?.nextGradientCover}
+    />
+
+    {
+      themeConfig.walineComments?.serverURL?.trim() && (
+        <div id="comments" class="comment">
+          <WalineComments />
+        </div>
+      )
+    }
+  </Fragment>
+  <ArticleEnhancements />
+</Layout>

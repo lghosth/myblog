@@ -1,5 +1,6 @@
 ---
 import type { ReadingSource, seriesPosition } from "@/toolkit/posts/reading";
+import { resolveSiteLocaleFromPath } from "@/toolkit/i18n/paths";
 
 interface Props {
   series: ReturnType<typeof seriesPosition>;
@@ -7,21 +8,39 @@ interface Props {
 }
 
 const { series, backlinks } = Astro.props;
+const isEnglish = resolveSiteLocaleFromPath(Astro.url.pathname) === "en";
 ---
 
 {series && (
-  <nav class="reading-series" aria-label="系列导航" data-pagefind-ignore>
+  <nav class="reading-series" aria-label={isEnglish ? "Series navigation" : "系列导航"} data-pagefind-ignore>
     <div class="reading-position">
-      <a href={series.href}><i class="i-ri-book-open-line" aria-hidden="true"></i>{series.title} · 系列目录</a>
-      <span>第 {series.position} 篇 / 共 {series.total} 篇</span>
+      <a href={series.href}>
+        <i class="i-ri-book-open-line" aria-hidden="true"></i>
+        {series.title} · {isEnglish ? "Series Index" : "系列目录"}
+      </a>
+      <span>
+        {isEnglish
+          ? `Part ${series.position} of ${series.total}`
+          : `第 ${series.position} 篇 / 共 ${series.total} 篇`}
+      </span>
     </div>
-    {series.previous && <a data-prefetch-post href={series.previous.href}><strong>系列上一篇</strong>{series.previous.title}</a>}
-    {series.next && <a data-prefetch-post href={series.next.href}><strong>系列下一篇</strong>{series.next.title}</a>}
+    {series.previous && (
+      <a data-prefetch-post href={series.previous.href}>
+        <strong>{isEnglish ? "Previous in series" : "系列上一篇"}</strong>
+        {series.previous.title}
+      </a>
+    )}
+    {series.next && (
+      <a data-prefetch-post href={series.next.href}>
+        <strong>{isEnglish ? "Next in series" : "系列下一篇"}</strong>
+        {series.next.title}
+      </a>
+    )}
   </nav>
 )}
 {backlinks.length > 0 && (
-  <section class="reading-backlinks" aria-label="引用本文的文章" data-pagefind-ignore>
-    <h2>引用本文的文章</h2>
+  <section class="reading-backlinks" aria-label={isEnglish ? "Backlinks" : "引用本文的文章"} data-pagefind-ignore>
+    <h2>{isEnglish ? "Referenced by" : "引用本文的文章"}</h2>
     {backlinks.map(source => <a data-prefetch-post href={source.href}>{source.title}</a>)}
   </section>
 )}

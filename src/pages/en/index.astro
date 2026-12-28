@@ -1,0 +1,57 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import IndexContent from "@/components/IndexContent.astro";
+import Pagination from "@/components/Pagination.astro";
+import { getCollection } from "astro:content";
+import themeConfig from "@/theme.config";
+import { filterPostsByLocale } from "@/toolkit/i18n/paths";
+
+const allPosts = filterPostsByLocale(await getCollection("posts"), "en");
+const publishedPosts = allPosts.filter((post) => !post.data.draft);
+
+const stickyPosts = publishedPosts
+  .filter((post) => post.data.sticky === true)
+  .toSorted((a, b) => new Date(b.data.date).getTime() - new Date(a.data.date).getTime());
+
+const regularPosts = publishedPosts
+  .filter((post) => !post.data.sticky)
+  .toSorted((a, b) => new Date(b.data.date).getTime() - new Date(a.data.date).getTime());
+
+const pageSize = themeConfig.home?.pageSize ?? 10;
+const lastPage = Math.max(1, Math.ceil(regularPosts.length / pageSize));
+const currentPage = 1;
+const pagePosts = regularPosts.slice(0, pageSize);
+
+const paginationNavigation = {
+  prevUrl: undefined,
+  nextUrl: lastPage > 1 ? "/en/page/2/" : undefined,
+};
+
+const pageTitle = `${themeConfig.siteName} · English`;
+---
+
+<Layout
+  locale="en"
+  pageTitle={pageTitle}
+  description="English edition: engineering notes, agent runtime surveys, and technical writing."
+  indexPage={true}
+  navigation={paginationNavigation}
+>
+  <IndexContent
+    locale="en"
+    posts={pagePosts}
+    stickyPosts={stickyPosts}
+    categories={[]}
+    isFirstPage={true}
+  />
+  {
+    lastPage > 1 && (
+      <Pagination
+        currentPage={currentPage}
+        lastPage={lastPage}
+        firstPageHref="/en/"
+        routePrefix="/en/page"
+      />
+    )
+  }
+</Layout>

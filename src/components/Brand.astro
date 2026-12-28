@@ -1,6 +1,7 @@
 ---
 import { isoContentDate } from "@/toolkit/posts/contentDate";
-import { currentLocale, t } from "@/i18n";
+import { getT } from "@/i18n";
+import { resolveSiteLocaleFromPath } from "@/toolkit/i18n/paths";
 
 interface PostMeta {
   date: Date;
@@ -31,6 +32,8 @@ const shouldShowSubtitle = !pageTitle && !postMeta && subtitle;
 // Show postMeta for post pages
 const shouldShowPostMeta = !!postMeta;
 const isPageBrand = !!pageTitle;
+const activeLocale = resolveSiteLocaleFromPath(Astro.url.pathname);
+const t = getT(activeLocale);
 
 
 ---
@@ -86,7 +89,7 @@ const isPageBrand = !!pageTitle;
             <i class="i-ri-quill-pen-line" />
             <span class="text">{t("post.wordCount")}</span>
             <span>
-              {postMeta.wordCount.toLocaleString(currentLocale)}
+              {postMeta.wordCount.toLocaleString(activeLocale)}
               {t("post.words")}
             </span>
           </span>

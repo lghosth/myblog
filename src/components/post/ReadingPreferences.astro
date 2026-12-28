@@ -1,21 +1,32 @@
 ---
 import { options } from "@/toolkit/reader/preferences";
+import { resolveSiteLocaleFromPath } from "@/toolkit/i18n/paths";
 
 interface Props {
   postId: string;
 }
 
 const { postId } = Astro.props;
-const labels = { size: "字号", spacing: "行距", width: "阅读宽度" };
+const isEnglish = resolveSiteLocaleFromPath(Astro.url.pathname) === "en";
+const labels = isEnglish
+  ? { size: "Font size", spacing: "Line height", width: "Width" }
+  : { size: "字号", spacing: "行距", width: "阅读宽度" };
+const optionLabels: Record<string, Record<string, string>> = isEnglish
+  ? {
+      size: { compact: "Compact", standard: "Default", large: "Large" },
+      spacing: { compact: "Tight", standard: "Default", loose: "Relaxed" },
+      width: { narrow: "Narrow", standard: "Default", wide: "Wide" },
+    }
+  : options;
 ---
 
-<section class="reader-tools" data-reader-post={postId} aria-label="阅读工具" data-pagefind-ignore hidden>
+<section class="reader-tools" data-reader-post={postId} aria-label={isEnglish ? "Reading preferences" : "阅读工具"} data-pagefind-ignore hidden>
   <div class="reader-actions">
     <button type="button" data-reader-toggle aria-expanded="false" aria-controls="reader-settings">
-      <i class="i-ri-font-size" aria-hidden="true"></i>阅读设置
+      <i class="i-ri-font-size" aria-hidden="true"></i>{isEnglish ? "Reading Settings" : "阅读设置"}
     </button>
     <button type="button" data-reader-focus aria-pressed="false">
-      <i class="i-ri-focus-3-line" aria-hidden="true"></i>专注模式<span aria-hidden="true">✓</span>
+      <i class="i-ri-focus-3-line" aria-hidden="true"></i>{isEnglish ? "Focus Mode" : "专注模式"}<span aria-hidden="true">✓</span>
     </button>
     <button type="button" data-reader-resume hidden></button>
   </div>
@@ -25,17 +36,17 @@ const labels = { size: "字号", spacing: "行距", width: "阅读宽度" };
         <label>{label}
           <select name={key}>
             {Object.entries(options[key as keyof typeof options]).map(([value, text]) => (
-              <option value={value}>{text}</option>
+              <option value={value}>{optionLabels[key]?.[value] ?? text}</option>
             ))}
           </select>
         </label>
       ))}
     </div>
     <div class="reader-actions">
-      <label><input type="checkbox" name="remember" autocomplete="off" />记住本文进度</label>
-      <button type="button" data-reader-reset>重置</button>
+      <label><input type="checkbox" name="remember" autocomplete="off" />{isEnglish ? "Remember progress" : "记住本文进度"}</label>
+      <button type="button" data-reader-reset>{isEnglish ? "Reset" : "重置"}</button>
     </div>
-    <small>设置和进度仅保存在此浏览器。重置会清除阅读设置和本文进度。</small>
+    <small>{isEnglish ? "Preferences and progress are stored locally in this browser." : "设置和进度仅保存在此浏览器。重置会清除阅读设置和本文进度。"}</small>
   </div>
   <div role="status"></div>
 </section>

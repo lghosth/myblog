@@ -12,7 +12,10 @@ if (counter && Number.isFinite(start)) {
     const days = Math.floor(seconds / 86400);
     const hours = Math.floor(seconds / 3600) % 24;
     const minutes = Math.floor(seconds / 60) % 60;
-    counter.textContent = `${counter.dataset.prefix} ${days} 天 ${hours} 小时 ${minutes} 分 ${seconds % 60} 秒`;
+    const isEnglish = counter.dataset.lang === "en" || document.documentElement.lang === "en";
+    counter.textContent = isEnglish
+      ? `${counter.dataset.prefix} ${days}d ${hours}h ${minutes}m ${seconds % 60}s`
+      : `${counter.dataset.prefix} ${days} 天 ${hours} 小时 ${minutes} 分 ${seconds % 60} 秒`;
   };
   let timer: number | undefined;
   const resume = () => {

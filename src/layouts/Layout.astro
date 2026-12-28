@@ -38,7 +38,16 @@ import { toTagHref } from "@/toolkit/posts/url";
 import { resolveHeaderCovers } from "@/toolkit/headerCover";
 import Footer from "@/components/footer/Footer.astro";
 import type { ImageMetadata } from "astro";
-import { currentLocale } from "@/i18n";
+import { topics } from "@/content/reading";
+import { buildSeries, publicSources } from "@/toolkit/posts/reading";
+import {
+  filterPostsByLocale,
+  localizeNavLinks,
+  resolveAlternateHref,
+  resolveSiteLocaleFromPath,
+  stripPostLocalePrefix,
+  type SiteLocale,
+} from "@/toolkit/i18n/paths";
 
 // Accept sidebar props from child pages
 interface PostMeta {
@@ -57,6 +66,7 @@ interface Props {
   postMeta?: PostMeta;
   indexPage?: boolean;
   pageCover?: ImageMetadata | string;
+  locale?: SiteLocale;
 }
 
 const {
@@ -69,19 +79,29 @@ const {
   postMeta,
   indexPage = false,
   pageCover,
+  locale,
 } = Astro.props;
 
+const activeLocale: SiteLocale = locale ?? resolveSiteLocaleFromPath(Astro.url.pathname);
+const isEnglish = activeLocale === "en";
 const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url);
 const title = pageTitle.trim() || themeConfig.siteName;
-const summary = description?.trim() || [
-  Astro.url.pathname === "/" ? "" : title,
-  themeConfig.sidebar?.description || themeConfig.siteName,
-].filter(Boolean).join(" · ");
+const defaultDescription = isEnglish
+  ? "Notes on engineering, agent runtimes, and writing"
+  : themeConfig.sidebar?.description || themeConfig.siteName;
+const summary =
+  description?.trim() ||
+  [Astro.url.pathname === "/" || Astro.url.pathname === "/en/" ? "" : title, defaultDescription]
+    .filter(Boolean)
+    .join(" · ");
 
-const navLinks = themeConfig.nav;
+const navLinks = localizeNavLinks(themeConfig.nav, activeLocale);
 const siteName = themeConfig.siteName;
 const sidebarConfig = themeConfig.sidebar || {};
 const brandConfig = themeConfig.brand || {};
+const brandSubtitle = isEnglish
+  ? "Notes on engineering, systems, and writing"
+  : brandConfig.subtitle;
 const coverConfig = themeConfig.cover || {};
 const footerConfig = themeConfig.footer || {};
 const widgetsConfig = themeConfig.widgets || {};
@@ -111,8 +131,34 @@ const headerCovers = advancedCarousel
   : [];
 const resolvedHeaderCover = pageCover ?? fixedCover;
 
-// Get all posts for widgets
-const posts = await getCollection("posts", ({ data }) => !data.draft);
+// Get all published posts, split by locale so zh-CN and en stay isolated
+const allPublishedPosts = await getCollection("posts", ({ data }) => !data.draft);
+const zhPublishedPosts = filterPostsByLocale(allPublishedPosts, "zh-CN");
+const enPublishedPosts = filterPostsByLocale(allPublishedPosts, "en");
+const enSeriesSlugs = new Set(
+  buildSeries(publicSources(enPublishedPosts, "en"), topics, "en").map((s) => s.slug),
+);
+const availablePostSlugs = {
+  zh: new Set(zhPublishedPosts.map((post) => stripPostLocalePrefix(post.id))),
+  en: new Set(enPublishedPosts.map((post) => stripPostLocalePrefix(post.id))),
+  enSeries: enSeriesSlugs,
+};
+const posts = isEnglish ? enPublishedPosts : zhPublishedPosts;
+const switchTargetLocale: SiteLocale = isEnglish ? "zh-CN" : "en";
+const switchLocaleHref = resolveAlternateHref(
+  Astro.url.pathname,
+  switchTargetLocale,
+  availablePostSlugs,
+);
+const zhAlternateHref = new URL(
+  resolveAlternateHref(Astro.url.pathname, "zh-CN", availablePostSlugs),
+  Astro.site ?? Astro.url,
+).href;
+const enAlternateHref = new URL(
+  resolveAlternateHref(Astro.url.pathname, "en", availablePostSlugs),
+  Astro.site ?? Astro.url,
+).href;
+
 const canonicalTags = buildCanonicalTags(posts);
 const totalWords = footerConfig.count ? calculateTotalWords(posts) : 0;
 const latestMoment = shouldComputeRightSidebarRecentMoments
@@ -139,7 +185,7 @@ const rightSidebarTagCloud = shouldComputeRightSidebarTagCloud
     count: tag.count,
     fontSize: tag.fontSize,
     color: tag.color,
-    href: toTagHref(tag.name),
+    href: toTagHref(tag.name, activeLocale),
   }))
   : [];
 
@@ -164,13 +210,21 @@ const showPlayer = Boolean(player?.enable && player.urls?.length);
 ---
 
 <!doctype html>
-<html lang={currentLocale}>
+<html lang={activeLocale}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="alternate" type="application/rss+xml" title="RSS" href="/rss.xml" />
-    <link rel="alternate" type="application/atom+xml" title="Atom" href="/atom.xml" />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={isEnglish ? `${siteName} (English RSS)` : "RSS"}
+      href={isEnglish ? "/en/rss.xml" : "/rss.xml"}
+    />
+    {!isEnglish && <link rel="alternate" type="application/atom+xml" title="Atom" href="/atom.xml" />}
+    <link rel="alternate" hreflang="zh-CN" href={zhAlternateHref} />
+    <link rel="alternate" hreflang="en" href={enAlternateHref} />
+    <link rel="alternate" hreflang="x-default" href={zhAlternateHref} />
     <meta name="generator" content={Astro.generator} />
 
     <Analytics />
@@ -197,6 +251,8 @@ const showPlayer = Boolean(player?.enable && player.urls?.length);
       client:load
       name={siteName}
       navLinks={navLinks}
+      locale={activeLocale}
+      switchLocaleHref={switchLocaleHref}
       clickToggleCallback={() => void 0}
     />
     <script is:inline>
@@ -222,7 +278,7 @@ const showPlayer = Boolean(player?.enable && player.urls?.length);
       />
       <Brand
         title={brandConfig.title}
-        subtitle={brandConfig.subtitle}
+        subtitle={brandSubtitle}
         logo={brandConfig.logo}
         pageTitle={indexPage ? "" : pageTitle}
         postMeta={postMeta}
@@ -249,7 +305,7 @@ const showPlayer = Boolean(player?.enable && player.urls?.length);
       </main>
       <Footer {totalWords} config={footerConfig} {siteName} author={sidebarConfig.author || ""} />
     </div>
-    <FloatingToolbar client:idle hasNyxPlayer={showPlayer} />
+    <FloatingToolbar client:idle hasNyxPlayer={showPlayer} locale={activeLocale} />
     {showPlayer && player && <MusicPlayer client:idle {...player} />}
   </body>
 </html>

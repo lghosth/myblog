@@ -2,6 +2,7 @@ import { getCollection } from "astro:content";
 import type { APIRoute } from "astro";
 import themeConfig from "@/theme.config";
 import { createFeedItems, getFeedUpdatedDate } from "@/toolkit/feed";
+import { filterPostsByLocale } from "@/toolkit/i18n/paths";
 
 function escapeXml(value: string): string {
   return value
@@ -13,7 +14,7 @@ function escapeXml(value: string): string {
 }
 
 export const GET: APIRoute = async (context) => {
-  const posts = await getCollection("posts");
+  const posts = filterPostsByLocale(await getCollection("posts"), "zh-CN");
   const site = context.site ?? new URL("https://blog.charolron.top/");
   const items = createFeedItems(posts, site);
   const siteUrl = site.toString();

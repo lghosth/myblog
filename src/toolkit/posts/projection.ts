@@ -1,5 +1,6 @@
 import type { CollectionEntry } from "astro:content";
 
+import { getPostLocale, type SiteLocale } from "@/toolkit/i18n/paths";
 import { toCategoryHref, toPostHref } from "./url";
 
 /**
@@ -16,15 +17,19 @@ export interface PostProjection {
   categoryUrl?: string;
 }
 
-export function toPostProjection(post: CollectionEntry<"posts">): PostProjection {
+export function toPostProjection(
+  post: CollectionEntry<"posts">,
+  locale?: SiteLocale,
+): PostProjection {
+  const resolvedLocale = locale ?? getPostLocale(post.id);
   const lastCategory = post.data.categories?.at(-1);
 
   return {
     slug: post.id,
     title: post.data.title,
-    url: toPostHref(post.id),
+    url: toPostHref(post.id, resolvedLocale),
     date: post.data.date,
     category: lastCategory,
-    categoryUrl: lastCategory ? toCategoryHref(lastCategory) : undefined,
+    categoryUrl: lastCategory ? toCategoryHref(lastCategory, resolvedLocale) : undefined,
   };
 }

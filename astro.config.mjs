@@ -100,6 +100,13 @@ if (themeConfig.diagnostics?.suppressFsWatcherMaxListenersWarning !== false) {
 export default defineConfig({
   site: "https://blog.charolron.top/",
   trailingSlash: "always",
+  i18n: {
+    defaultLocale: "zh-CN",
+    locales: ["zh-CN", "en"],
+    routing: {
+      prefixDefaultLocale: false,
+    },
+  },
   build: {
     format: "directory",
   },
@@ -175,6 +182,7 @@ export default defineConfig({
           "src/components/**/*.ts",
           "src/theme.config.ts",
           `src/i18n/locales/${resolveLocale(themeConfig.locale)}.json`,
+          "src/i18n/locales/en.json",
         ],
         ignore: ["**/*.test.*", "**/*.d.ts", ...draftFiles],
         // 默认按较小的分片拆分，导致中文首页并发请求大量字体文件。

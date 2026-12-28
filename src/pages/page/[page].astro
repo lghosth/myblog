@@ -6,9 +6,10 @@ import { getCollection } from "astro:content";
 import themeConfig from "@/theme.config";
 import type { CollectionEntry } from "astro:content";
 import type { GetStaticPaths } from "astro";
+import { filterPostsByLocale } from "@/toolkit/i18n/paths";
 
 export const getStaticPaths = (async ({ paginate }) => {
-  const allPosts = await getCollection("posts");
+  const allPosts = filterPostsByLocale(await getCollection("posts"), "zh-CN");
   const publishedPosts = allPosts.filter((post) => !post.data.draft);
 
   const regularPosts = publishedPosts

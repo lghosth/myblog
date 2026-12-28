@@ -1,0 +1,30 @@
+---
+import { getCollection } from "astro:content";
+import { topics } from "@/content/reading";
+import ReadingLayout from "@/layouts/ReadingLayout.astro";
+import { buildSeries, publicSources } from "@/toolkit/posts/reading";
+
+const series = buildSeries(publicSources(await getCollection("posts"), "en"), topics, "en");
+---
+
+<ReadingLayout
+  locale="en"
+  pageTitle="Series"
+  description="Read by curated multi-part series from start to finish, or jump straight to a specific chapter."
+>
+  {
+    series.map((topic) => (
+      <a class="reading-card" href={topic.href}>
+        <h2>
+          {topic.title}
+          <i class="i-ri-arrow-right-line" aria-hidden="true" />
+        </h2>
+        <p>{topic.description}</p>
+        <small>
+          {topic.posts.length} {topic.posts.length === 1 ? "part" : "parts"} available in English
+        </small>
+      </a>
+    ))
+  }
+  {!series.length && <p>No English series published yet.</p>}
+</ReadingLayout>

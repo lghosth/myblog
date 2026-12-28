@@ -1,0 +1,72 @@
+---
+import { contentMonthDay } from "@/toolkit/posts/contentDate";
+import Layout from "@/layouts/Layout.astro";
+import { getCollection } from "astro:content";
+import { getT } from "@/i18n";
+import { toPostHref } from "@/toolkit/posts/url";
+import { filterPostsByLocale } from "@/toolkit/i18n/paths";
+import "@/styles/collapse.css";
+
+export async function getStaticPaths() {
+  const allPosts = filterPostsByLocale(await getCollection("posts"), "en");
+  const publishedPosts = allPosts.filter((post) => !post.data.draft);
+
+  const categorySet = new Set<string>();
+  publishedPosts.forEach((post) => {
+    const categories = post.data.categories || [];
+    categories.forEach((cat) => categorySet.add(cat));
+  });
+
+  return Array.from(categorySet).map((category) => ({
+    params: { category },
+    props: { category },
+  }));
+}
+
+const { category } = Astro.props as { category: string };
+const t = getT("en");
+
+const allPosts = filterPostsByLocale(await getCollection("posts"), "en");
+const publishedPosts = allPosts.filter((post) => !post.data.draft);
+const sortedPosts = publishedPosts
+  .filter((post) => (post.data.categories || []).includes(category))
+  .toSorted((a, b) => new Date(b.data.date).getTime() - new Date(a.data.date).getTime());
+---
+
+<Layout locale="en" pageTitle={category}>
+  <div class="wrap">
+    <div class="timeline">
+      <h2 class="item header">
+        <a href="/en/categories/">{t("category.all")}</a>
+        <small>/</small>
+        {category}
+        <small>({sortedPosts.length})</small>
+      </h2>
+
+      {
+        sortedPosts.map((post) => (
+          <article class="item normal" itemscope itemtype="http://schema.org/Article">
+            <div class="meta">
+              <time itemprop="dateCreated" datetime={post.data.date.toISOString()}>
+                {contentMonthDay(post.data.date)}
+              </time>
+            </div>
+            <div class="title">
+              <a href={toPostHref(post.id, "en")} itemprop="url">
+                <span itemprop="name">{post.data.title || t("category.untitled")}</span>
+              </a>
+            </div>
+          </article>
+        ))
+      }
+
+      {
+        sortedPosts.length === 0 && (
+          <div class="empty-state">
+            <p>{t("category.noContent")}</p>
+          </div>
+        )
+      }
+    </div>
+  </div>
+</Layout>

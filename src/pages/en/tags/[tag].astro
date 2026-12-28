@@ -1,0 +1,84 @@
+---
+import { isoContentDate } from "@/toolkit/posts/contentDate";
+import Layout from "@/layouts/Layout.astro";
+import { getCollection } from "astro:content";
+import { buildCanonicalTags, postHasTagSlug } from "@/toolkit/posts/tags";
+import { toCategoryHref, toPostHref } from "@/toolkit/posts/url";
+import { getT } from "@/i18n";
+import { filterPostsByLocale } from "@/toolkit/i18n/paths";
+import "@/styles/collapse.css";
+
+export async function getStaticPaths() {
+  const allPosts = filterPostsByLocale(await getCollection("posts"), "en");
+  const publishedPosts = allPosts.filter((post) => !post.data.draft);
+  const canonicalTags = buildCanonicalTags(publishedPosts);
+
+  return canonicalTags.map((tag) => ({
+    params: { tag: tag.slug },
+    props: {
+      slug: tag.slug,
+      displayName: tag.displayName,
+    },
+  }));
+}
+
+interface Props {
+  slug: string;
+  displayName: string;
+}
+
+const { slug, displayName } = Astro.props;
+const t = getT("en");
+
+const allPosts = filterPostsByLocale(await getCollection("posts"), "en");
+const publishedPosts = allPosts.filter((post) => !post.data.draft);
+const sortedPosts = publishedPosts
+  .filter((post) => postHasTagSlug(post, slug))
+  .toSorted((a, b) => b.data.date.getTime() - a.data.date.getTime());
+
+function getLastCategory(categories: string[]): string | undefined {
+  return categories.length > 0 ? categories[categories.length - 1] : undefined;
+}
+---
+
+<Layout locale="en" pageTitle={displayName}>
+  <div class="wrap">
+    <div class="timeline">
+      <h2 class="item header">
+        <a href="/en/tags/">{t("tags.allTags")}</a>
+        <small>/</small>
+        {displayName}
+        <small>{t("tags.tagged")}</small>
+      </h2>
+
+      {
+        sortedPosts.map((post) => {
+          const lastCategory = getLastCategory(post.data.categories || []);
+          return (
+            <article class="item normal" itemscope itemtype="http://schema.org/Article">
+              <div class="meta">
+                <time itemprop="dateCreated" datetime={post.data.date.toISOString()}>
+                  {isoContentDate(post.data.date)}
+                </time>
+              </div>
+
+              {lastCategory && (
+                <div class="meta">
+                  <span>
+                    <a href={toCategoryHref(lastCategory, "en")}>{lastCategory}</a>
+                  </span>
+                </div>
+              )}
+
+              <div class="title">
+                <a href={toPostHref(post.id, "en")} itemprop="url">
+                  <span itemprop="name">{post.data.title || t("post.noContent")}</span>
+                </a>
+              </div>
+            </article>
+          );
+        })
+      }
+    </div>
+  </div>
+</Layout>

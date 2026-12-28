@@ -8,10 +8,11 @@ import {
 } from "@/toolkit/posts/formatCategories";
 import { toCategoryHref } from "@/toolkit/posts/url";
 import { t } from "@/i18n";
+import { filterPostsByLocale } from "@/toolkit/i18n/paths";
 import "../../styles/collapse.css";
 
-// Get all published posts
-const allPosts = await getCollection("posts");
+// Get all published Chinese posts
+const allPosts = filterPostsByLocale(await getCollection("posts"), "zh-CN");
 const publishedPosts = allPosts.filter((post) => !post.data.draft);
 
 const hierarchicalCategories = formatCategories(collectCategories(publishedPosts), { depth: 3 });

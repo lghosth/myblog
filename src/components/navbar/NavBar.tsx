@@ -1,6 +1,7 @@
 import { createSignal, onCleanup, onMount } from "solid-js";
 
-import { t } from "@/i18n";
+import { getT } from "@/i18n";
+import type { SiteLocale } from "@/toolkit/i18n/paths";
 import type { NavItemType } from "./NavTypes";
 import LeftNavBtn from "./LeftNavBtn.tsx";
 import MenuBar from "./MenuBar.tsx";
@@ -10,6 +11,8 @@ import { initTheme, toggleThemeWithTransition } from "./helpers/theme.ts";
 interface NavBarProps {
   name: string;
   navLinks?: NavItemType[];
+  locale?: SiteLocale;
+  switchLocaleHref?: string;
   clickToggleCallback?: (state: boolean) => void;
   onSearch?: () => void;
 }
@@ -68,29 +71,48 @@ function NavBar(props: NavBarProps) {
     setIsDark(next === "dark");
   };
 
-  const randomPostLabel = t("random.title");
+  const locale = () => props.locale ?? "zh-CN";
+  const tr = () => getT(locale());
+  const randomPostLabel = () => tr()("random.title");
+  const switchLabel = () => (locale() === "en" ? "中" : "EN");
+  const switchAriaLabel = () => (locale() === "en" ? "Switch to Chinese" : "Switch to English");
+  const homeHref = () => (locale() === "en" ? "/en/" : "/");
 
   return (
     <nav
       id="nav"
-      aria-label="主导航"
+      aria-label={locale() === "en" ? "Main navigation" : "主导航"}
       class={`h-12.5 fixed top-0 w-full z-9 backdrop-blur-8 backdrop-saturate-180 ${atTop() ? "nav-top" : "nav-bg"}`.trim()}
       style={showNav() ? "" : "transform: translateY(-100%);"}
     >
       <div class="mb-0 ml-auto mr-auto mt-0 flex flex-nowrap h-full w-[calc(100%-0.625rem)] w-85%">
         <LeftNavBtn clickCallback={props.clickToggleCallback} />
-        <MenuBar name={props.name} navLinks={props.navLinks} />
+        <MenuBar name={props.name} navLinks={props.navLinks} homeHref={homeHref()} />
         <RightNavBar>
-          <li>
-            <a
-              href="/random/"
-              class="nav-action text-5"
-              aria-label={randomPostLabel}
-              title={randomPostLabel}
-            >
-              <div class="i-ri-dice-line"></div>
-            </a>
-          </li>
+          {props.switchLocaleHref && (
+            <li>
+              <a
+                href={props.switchLocaleHref}
+                class="nav-action text-3.5 font-semibold tracking-wide"
+                aria-label={switchAriaLabel()}
+                title={switchAriaLabel()}
+              >
+                {switchLabel()}
+              </a>
+            </li>
+          )}
+          {locale() !== "en" && (
+            <li>
+              <a
+                href="/random/"
+                class="nav-action text-5"
+                aria-label={randomPostLabel()}
+                title={randomPostLabel()}
+              >
+                <div class="i-ri-dice-line"></div>
+              </a>
+            </li>
+          )}
           <li>
             <button
               type="button"

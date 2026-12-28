@@ -10,14 +10,23 @@ const DESKTOP_NAV_LINK =
 interface MenuBarProps {
   navLinks?: NavItemType[];
   name: string;
+  homeHref?: string;
 }
 
 function MenuBar(props: MenuBarProps) {
   const navLinks = () => props.navLinks ?? [];
+  const homeHref = () => props.homeHref ?? "/";
+  const homeAriaLabel = () =>
+    homeHref().startsWith("/en") ? `${props.name} Home` : `${props.name} 首页`;
 
   return (
     <ul class="m-0 pb-2.5 pt-2.5 p-is-0 flex w-full">
-      <NavLinkItem class="menu-title" href="/" text={props.name} ariaLabel={`${props.name} 首页`} />
+      <NavLinkItem
+        class="menu-title"
+        href={homeHref()}
+        text={props.name}
+        ariaLabel={homeAriaLabel()}
+      />
       <For each={navLinks()} fallback={null}>
         {(item) =>
           item.dropbox?.enable ? (

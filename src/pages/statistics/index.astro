@@ -6,8 +6,9 @@ import { buildSiteStatistics } from "@/toolkit/posts/buildSiteStatistics";
 import ArticleStatisticsCharts from "@/components/statistics/ArticleStatisticsCharts";
 import "@/styles/articles-charts.css";
 import "@/styles/collapse.css";
+import { filterPostsByLocale } from "@/toolkit/i18n/paths";
 
-const allPosts = await getCollection("posts");
+const allPosts = filterPostsByLocale(await getCollection("posts"), "zh-CN");
 const statistics = buildSiteStatistics(allPosts);
 
 const latestMonth =

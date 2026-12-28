@@ -1,6 +1,7 @@
 ---
 import { formatContentDate } from "@/toolkit/posts/contentDate";
-import { currentLocale, t } from "@/i18n";
+import { getT } from "@/i18n";
+import { resolveSiteLocaleFromPath } from "@/toolkit/i18n/paths";
 
 export interface Props {
   date: Date;
@@ -10,9 +11,11 @@ export interface Props {
 }
 
 const { date, showLabel = false, wordCount, readTime } = Astro.props;
+const activeLocale = resolveSiteLocaleFromPath(Astro.url.pathname);
+const t = getT(activeLocale);
 
 const formatDate = (d: Date) =>
-  formatContentDate(d, currentLocale, {
+  formatContentDate(d, activeLocale, {
     year: "numeric",
     month: "long",
     day: "numeric",
@@ -24,7 +27,7 @@ const formatReadTime = (minutes: number) => `${minutes} ${t("post.minutes")}`;
 <div class={`post-meta text-grey-5${showLabel ? " full" : ""}`}>
   <span
     class="meta-item"
-    title={`${t("post.publishedAt")}：${formatContentDate(date, currentLocale, {})}`}
+    title={`${t("post.publishedAt")}：${formatContentDate(date, activeLocale, {})}`}
   >
     <span class="icon">
       <i class="i-ri-calendar-line"></i>
@@ -47,7 +50,7 @@ const formatReadTime = (minutes: number) => `${minutes} ${t("post.minutes")}`;
         {showLabel && <span class="text">{t("post.wordCount")}</span>}
 
         <span>
-          {wordCount.toLocaleString(currentLocale)} {t("post.words")}
+          {wordCount.toLocaleString(activeLocale)} {t("post.words")}
         </span>
       </span>
     )

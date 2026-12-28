@@ -1,4 +1,5 @@
 import { createSignal, onCleanup, Show } from "solid-js";
+import type { SiteLocale } from "@/toolkit/i18n/paths";
 import { shareOrCopy, writeClipboard } from "@/toolkit/posts/share";
 import "./post-share.css";
 
@@ -7,9 +8,11 @@ interface Props {
   title: string;
   copyTitle?: boolean;
   qrCode?: boolean;
+  locale?: SiteLocale;
 }
 
 export default function PostShare(props: Props) {
+  const isEnglish = () => props.locale === "en";
   const [copied, setCopied] = createSignal(false);
   const [error, setError] = createSignal("");
   const [qrVisible, setQrVisible] = createSignal(false);
@@ -32,7 +35,9 @@ export default function PostShare(props: Props) {
       copiedTimer = window.setTimeout(() => setCopied(false), 2000);
     } catch {
       setCopied(false);
-      setError("复制失败，请手动复制链接。");
+      setError(
+        isEnglish() ? "Copy failed. Please copy the link manually." : "复制失败，请手动复制链接。",
+      );
     }
   }
 
@@ -56,7 +61,11 @@ export default function PostShare(props: Props) {
       );
     } catch {
       setQrVisible(false);
-      setError("二维码生成失败，请直接复制链接。");
+      setError(
+        isEnglish()
+          ? "Failed to generate QR code. Please copy the link instead."
+          : "二维码生成失败，请直接复制链接。",
+      );
     } finally {
       setQrLoading(false);
     }
@@ -67,8 +76,12 @@ export default function PostShare(props: Props) {
       <div class="post-share__content">
         <div>
           <p class="post-share__eyebrow">Share</p>
-          <h2 id="post-share-title">分享这篇文章</h2>
-          <p class="post-share__desc">使用系统分享，设备不支持时会复制链接。</p>
+          <h2 id="post-share-title">{isEnglish() ? "Share this post" : "分享这篇文章"}</h2>
+          <p class="post-share__desc">
+            {isEnglish()
+              ? "Uses system share when available, or copies the link."
+              : "使用系统分享，设备不支持时会复制链接。"}
+          </p>
           <a class="post-share__fallback" href={props.url}>
             {props.url}
           </a>
@@ -76,7 +89,15 @@ export default function PostShare(props: Props) {
         <div class="post-share__actions">
           <button type="button" class="post-share__button" onClick={() => share(false)}>
             <span class="i-ri-link-m" aria-hidden="true" />
-            <span aria-live="polite">{copied() ? "已复制" : "复制链接"}</span>
+            <span aria-live="polite">
+              {copied()
+                ? isEnglish()
+                  ? "Copied"
+                  : "已复制"
+                : isEnglish()
+                  ? "Copy link"
+                  : "复制链接"}
+            </span>
           </button>
           <button
             type="button"
@@ -84,7 +105,7 @@ export default function PostShare(props: Props) {
             onClick={() => share(true)}
           >
             <span class="i-ri-share-line" aria-hidden="true" />
-            系统分享
+            {isEnglish() ? "System share" : "系统分享"}
           </button>
           <Show when={props.qrCode !== false}>
             <button
@@ -94,7 +115,13 @@ export default function PostShare(props: Props) {
               aria-expanded={qrVisible()}
             >
               <span class="i-ri-qr-code-line" aria-hidden="true" />
-              {qrVisible() ? "收起二维码" : "二维码"}
+              {qrVisible()
+                ? isEnglish()
+                  ? "Hide QR"
+                  : "收起二维码"
+                : isEnglish()
+                  ? "QR Code"
+                  : "二维码"}
             </button>
           </Show>
         </div>

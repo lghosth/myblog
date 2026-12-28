@@ -1,6 +1,7 @@
 import { createSignal, onCleanup, onMount } from "solid-js";
 
 import { sidebarOpen, toggleSidebar } from "@/stores/sidebarSignal";
+import type { SiteLocale } from "@/toolkit/i18n/paths";
 
 const scrollToComments = () => {
   const target = document.querySelector("#comments");
@@ -13,9 +14,11 @@ const scrollToComments = () => {
 
 interface FloatingToolbarProps {
   hasNyxPlayer?: boolean;
+  locale?: SiteLocale;
 }
 
 function FloatingToolbar(props: FloatingToolbarProps) {
+  const isEnglish = () => props.locale === "en";
   const [scrollPercent, setScrollPercent] = createSignal(0);
   const [hasComments, setHasComments] = createSignal(false);
   const [isMobile, setIsMobile] = createSignal(false);
@@ -95,7 +98,7 @@ function FloatingToolbar(props: FloatingToolbarProps) {
         <button
           type="button"
           onclick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          aria-label="返回顶部"
+          aria-label={isEnglish() ? "Back to top" : "返回顶部"}
         >
           <i class="i-ri-arrow-up-line"></i>
         </button>
@@ -103,7 +106,11 @@ function FloatingToolbar(props: FloatingToolbarProps) {
       </li>
       {hasComments() && (
         <li class="tool">
-          <button type="button" onclick={scrollToComments} aria-label="前往评论区">
+          <button
+            type="button"
+            onclick={scrollToComments}
+            aria-label={isEnglish() ? "Jump to comments" : "前往评论区"}
+          >
             <i class="i-ri-chat-1-line"></i>
           </button>
         </li>
@@ -111,12 +118,20 @@ function FloatingToolbar(props: FloatingToolbarProps) {
       {props.hasNyxPlayer && (
         <>
           <li class="tool">
-            <button id="nyx-show-btn" type="button" aria-label="显示或隐藏播放器">
+            <button
+              id="nyx-show-btn"
+              type="button"
+              aria-label={isEnglish() ? "Toggle player" : "显示或隐藏播放器"}
+            >
               <i class="i-ri-music-2-line"></i>
             </button>
           </li>
           <li class="tool">
-            <button id="nyx-play-btn" type="button" aria-label="播放或暂停">
+            <button
+              id="nyx-play-btn"
+              type="button"
+              aria-label={isEnglish() ? "Play or pause" : "播放或暂停"}
+            >
               <i class="i-ri-play-circle-line"></i>
             </button>
           </li>

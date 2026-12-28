@@ -1,5 +1,6 @@
 import type { JSX } from "solid-js";
 
+import type { SiteLocale } from "@/toolkit/i18n/paths";
 import type { NavItemType } from "../navbar/NavTypes";
 import type { SidebarConfig } from "./SidebarTypes";
 import SidebarAuthor from "./SidebarAuthor.tsx";
@@ -17,6 +18,7 @@ interface SidebarOverviewProps {
   config: SidebarConfig;
   siteState: SiteState;
   menuSource: NavItemType[];
+  locale?: SiteLocale;
   avatarImage?: JSX.Element;
 }
 
@@ -28,7 +30,7 @@ function SidebarOverview(props: SidebarOverviewProps) {
         description={props.config.description || ""}
         avatarImage={props.avatarImage}
       />
-      <SidebarState state={props.siteState} />
+      <SidebarState state={props.siteState} locale={props.locale} />
       <SidebarSocial social={props.config.social || {}} />
       <SidebarMenu menu={props.menuSource} />
     </div>

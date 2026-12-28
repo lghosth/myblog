@@ -1,10 +1,12 @@
 import { createSignal, onCleanup, onMount } from "solid-js";
 
-import { t } from "@/i18n";
+import { currentLocale, getT } from "@/i18n";
+import type { SiteLocale } from "@/toolkit/i18n/paths";
 import type { QuickNavigation } from "./SidebarTypes";
 
 interface SidebarQuickProps {
   navigation?: QuickNavigation;
+  locale?: SiteLocale;
   isVisible?: boolean;
 }
 
@@ -41,6 +43,7 @@ function SidebarQuick(props: SidebarQuickProps) {
   });
 
   const navigation = () => props.navigation ?? {};
+  const t = () => getT(props.locale ?? currentLocale);
 
   return (
     <ul id="quick" class={props.isVisible ? "visible" : ""}>
@@ -49,19 +52,19 @@ function SidebarQuick(props: SidebarQuickProps) {
           <a
             href={navigation().prevUrl}
             rel="prev"
-            title={navigation().prevTitle || t("pagination.prev")}
+            title={navigation().prevTitle || t()("pagination.prev")}
           >
             <i class="ic i-ri-arrow-left-s-line"></i>
           </a>
         )}
       </li>
       <li class="up">
-        <button type="button" onclick={scrollToTop} aria-label={t("sidebar.scrollTop")}>
+        <button type="button" onclick={scrollToTop} aria-label={t()("sidebar.scrollTop")}>
           <i class="ic i-ri-arrow-up-line"></i>
         </button>
       </li>
       <li class="down">
-        <button type="button" onclick={scrollToBottom} aria-label={t("sidebar.scrollBottom")}>
+        <button type="button" onclick={scrollToBottom} aria-label={t()("sidebar.scrollBottom")}>
           <i class="ic i-ri-arrow-down-line"></i>
         </button>
       </li>
@@ -70,7 +73,7 @@ function SidebarQuick(props: SidebarQuickProps) {
           <a
             href={navigation().nextUrl}
             rel="next"
-            title={navigation().nextTitle || t("pagination.next")}
+            title={navigation().nextTitle || t()("pagination.next")}
           >
             <i class="ic i-ri-arrow-right-s-line"></i>
           </a>

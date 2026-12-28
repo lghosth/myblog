@@ -1,0 +1,83 @@
+---
+import { contentMonthDay } from "@/toolkit/posts/contentDate";
+import Layout from "@/layouts/Layout.astro";
+import { getCollection } from "astro:content";
+import { structurePostsByDate } from "@/toolkit/posts/structurePostsByDate";
+import { buildArchiveTimeline } from "@/toolkit/posts/buildArchiveTimeline";
+import { toCategoryHref, toPostHref } from "@/toolkit/posts/url";
+import { getT } from "@/i18n";
+import { filterPostsByLocale } from "@/toolkit/i18n/paths";
+import "@/styles/collapse.css";
+
+const t = getT("en");
+const allPosts = filterPostsByLocale(await getCollection("posts"), "en");
+const publishedPosts = allPosts
+  .filter((post) => !post.data.draft)
+  .toSorted((a, b) => b.data.date.getTime() - a.data.date.getTime());
+
+const structuredPosts = structurePostsByDate(publishedPosts, { daily: false });
+const years = Object.keys(structuredPosts)
+  .map(Number)
+  .toSorted((a, b) => b - a);
+const totalPosts = publishedPosts.length;
+---
+
+<Layout locale="en" pageTitle={t("archive.title")}>
+  <div class="wrap">
+    <div class="timeline">
+      <h2 class="item header">
+        <a href="/en/">{t("nav.home")}</a>
+        <small>/</small>
+        {totalPosts}
+        {" "}
+        {t("category.posts")}
+      </h2>
+
+      {
+        years.map((year) => {
+          const timelineItems = buildArchiveTimeline(structuredPosts[year].yearlySummary);
+
+          return timelineItems.map(({ post, month, showMonthSection, monthPostCount }) => {
+            const postDate = post.data.date;
+            const lastCategory = post.data.categories?.[post.data.categories.length - 1];
+
+            return (
+              <>
+                {showMonthSection && (
+                  <h3 class="item section">
+                    <span>
+                      {year}-{String(month).padStart(2, "0")}
+                    </span>
+                    <small>({monthPostCount})</small>
+                  </h3>
+                )}
+
+                <article class="item normal" itemscope itemtype="http://schema.org/Article">
+                  <div class="meta">
+                    <time itemprop="dateCreated" datetime={postDate.toISOString()}>
+                      {contentMonthDay(postDate)}
+                    </time>
+                  </div>
+
+                  {lastCategory && (
+                    <div class="meta">
+                      <span>
+                        <a href={toCategoryHref(lastCategory, "en")}>{lastCategory}</a>
+                      </span>
+                    </div>
+                  )}
+
+                  <div class="title">
+                    <a href={toPostHref(post.id, "en")} itemprop="url">
+                      <span itemprop="name">{post.data.title}</span>
+                    </a>
+                  </div>
+                </article>
+              </>
+            );
+          });
+        })
+      }
+    </div>
+  </div>
+</Layout>

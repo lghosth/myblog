@@ -1,0 +1,58 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import IndexContent from "@/components/IndexContent.astro";
+import Pagination from "@/components/Pagination.astro";
+import { getCollection } from "astro:content";
+import themeConfig from "@/theme.config";
+import type { CollectionEntry } from "astro:content";
+import type { GetStaticPaths } from "astro";
+import { filterPostsByLocale } from "@/toolkit/i18n/paths";
+
+export const getStaticPaths = (async ({ paginate }) => {
+  const allPosts = filterPostsByLocale(await getCollection("posts"), "en");
+  const publishedPosts = allPosts.filter((post) => !post.data.draft);
+  const regularPosts = publishedPosts
+    .filter((post) => !post.data.sticky)
+    .toSorted((a, b) => new Date(b.data.date).getTime() - new Date(a.data.date).getTime());
+
+  const pageSize = themeConfig.home?.pageSize ?? 10;
+  const pages = paginate(regularPosts, { pageSize });
+  return pages.slice(1);
+}) satisfies GetStaticPaths;
+
+interface Props {
+  page: {
+    data: CollectionEntry<"posts">[];
+    currentPage: number;
+    lastPage: number;
+    url: {
+      prev?: string;
+      next?: string;
+    };
+  };
+}
+
+const { page } = Astro.props;
+const prevUrl =
+  page.currentPage === 2
+    ? "/en/"
+    : page.currentPage > 2
+      ? `/en/page/${page.currentPage - 1}/`
+      : undefined;
+const nextUrl =
+  page.currentPage < page.lastPage ? `/en/page/${page.currentPage + 1}/` : undefined;
+---
+
+<Layout
+  locale="en"
+  pageTitle={`Page ${page.currentPage} · ${themeConfig.siteName}`}
+  navigation={{ prevUrl, nextUrl }}
+>
+  <IndexContent locale="en" posts={page.data} isFirstPage={false} />
+  <Pagination
+    currentPage={page.currentPage}
+    lastPage={page.lastPage}
+    firstPageHref="/en/"
+    routePrefix="/en/page"
+  />
+</Layout>

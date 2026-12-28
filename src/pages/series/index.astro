@@ -4,7 +4,7 @@ import { topics } from "@/content/reading";
 import ReadingLayout from "@/layouts/ReadingLayout.astro";
 import { buildSeries, publicSources } from "@/toolkit/posts/reading";
 
-const series = buildSeries(publicSources(await getCollection("posts")), topics);
+const series = buildSeries(publicSources(await getCollection("posts"), "zh-CN"), topics, "zh-CN");
 ---
 
 <ReadingLayout pageTitle="专题目录" description="按系列阅读，从第一篇开始，也可以直接选一篇。">

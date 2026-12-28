@@ -2,8 +2,9 @@
 import Layout from "@/layouts/Layout.astro";
 import { getCollection } from "astro:content";
 import { t } from "@/i18n";
+import { filterPostsByLocale } from "@/toolkit/i18n/paths";
 
-const allPosts = await getCollection("posts");
+const allPosts = filterPostsByLocale(await getCollection("posts"), "zh-CN");
 const postUrls = allPosts
   .filter((post) => !post.data.draft && !post.data.encrypted)
   .map((post) => `/posts/${post.id}/`);

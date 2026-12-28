@@ -1,0 +1,65 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import { getCollection } from "astro:content";
+import { generateTagCloud } from "@/toolkit/posts/generateTagCloud";
+import { buildCanonicalTags } from "@/toolkit/posts/tags";
+import { toTagHref } from "@/toolkit/posts/url";
+import { getT } from "@/i18n";
+import themeConfig from "@/theme.config";
+import { filterPostsByLocale } from "@/toolkit/i18n/paths";
+import "@/styles/tags.css";
+
+const t = getT("en");
+const allPosts = filterPostsByLocale(await getCollection("posts"), "en");
+const publishedPosts = allPosts.filter((post) => !post.data.draft);
+const canonicalTags = buildCanonicalTags(publishedPosts);
+
+const tagCloud = generateTagCloud(
+  canonicalTags.map((tag) => ({
+    name: tag.displayName,
+    count: tag.count,
+  })),
+  {
+    minFontSize: 12,
+    maxFontSize: 30,
+    startColor: themeConfig.tagCloud?.startColor,
+    endColor: themeConfig.tagCloud?.endColor,
+    limit: 200,
+  },
+);
+
+const sortedTagCloud = [...tagCloud].toSorted((a, b) => a.name.localeCompare(b.name));
+const totalTags = canonicalTags.length;
+---
+
+<Layout locale="en" pageTitle={t("tag.title")}>
+  <div class="wrap">
+    <div class="tag-cloud-container">
+      <h2 class="item header">
+        <a href="/en/">{t("nav.home")}</a>
+        <small>/</small>
+        {totalTags}
+        {" "}
+        {t("tag.title")}
+      </h2>
+
+      <div class="tag-cloud">
+        {
+          sortedTagCloud.map((tag) => (
+            <a
+              href={toTagHref(tag.name, "en")}
+              aria-label={`Tag ${tag.name}`}
+              class="tag-cloud-item"
+              style={`font-size: ${tag.fontSize}px; color: ${tag.color};`}
+              title={`${tag.name} (${tag.count})`}
+            >
+              <i class="i-ri-price-tag-3-line" />
+              {tag.name}
+              <span class="tag-count">({tag.count})</span>
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+</Layout>

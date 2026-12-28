@@ -1,6 +1,7 @@
 ---
 import { calculateReadingMinutes } from "@/toolkit/posts/calculateStats";
-import { currentLocale, getT } from "@/i18n";
+import { getT } from "@/i18n";
+import { resolveSiteLocaleFromPath } from "@/toolkit/i18n/paths";
 import { sanitizeThemeColor, type ThemeColorValue } from "@/toolkit/themeColor";
 import themeConfig from "@/theme.config";
 import "./footer.css";
@@ -29,7 +30,9 @@ interface Props {
 }
 
 const { totalWords, config = {}, siteName = "ShokaX", author = "Author" } = Astro.props;
-const t = getT(currentLocale);
+const activeLocale = resolveSiteLocaleFromPath(Astro.url.pathname);
+const isEnglish = activeLocale === "en";
+const t = getT(activeLocale);
 
 const readingMinutes = calculateReadingMinutes(totalWords);
 const readingTimeStr = `${readingMinutes} ${t("post.minutes")}`;
@@ -102,7 +105,7 @@ const iconColor = sanitizeThemeColor(
               href="https://github.com/theme-shoka-x/astro-blog-shokax"
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="ShokaX GitHub 项目"
+              aria-label={isEnglish ? "ShokaX on GitHub" : "ShokaX GitHub 项目"}
               class="hover:opacity-80 border-b border-dashed"
             >
               ShokaX
@@ -149,8 +152,12 @@ const iconColor = sanitizeThemeColor(
       }
 
       {themeConfig.siteUptime?.siteCreatedAt && (
-        <span id="site-uptime" data-created={themeConfig.siteUptime.siteCreatedAt}
-          data-prefix={themeConfig.siteUptime.prefixText ?? "本站已运行"}></span>
+        <span
+          id="site-uptime"
+          data-created={themeConfig.siteUptime.siteCreatedAt}
+          data-lang={activeLocale}
+          data-prefix={isEnglish ? "Running for" : (themeConfig.siteUptime.prefixText ?? "本站已运行")}
+        ></span>
       )}
     </div>
   </div>

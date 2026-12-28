@@ -2,6 +2,7 @@ import { createEffect, createMemo, createSignal, For, onCleanup, onMount } from 
 import type { JSX } from "solid-js";
 
 import { currentLocale, getT } from "@/i18n";
+import type { SiteLocale } from "@/toolkit/i18n/paths";
 import type { NavItemType } from "../navbar/NavTypes";
 import SidebarContents from "./SidebarContents.tsx";
 import SidebarOverlay from "./SidebarOverlay.tsx";
@@ -30,6 +31,7 @@ interface SidebarProps {
   currentSlug?: string;
   navigation?: QuickNavigation;
   siteState: { categories: number; posts: number; tags: number };
+  locale?: SiteLocale;
   children?: JSX.Element;
 }
 
@@ -38,7 +40,8 @@ function Sidebar(props: SidebarProps) {
   const toc = () => props.toc ?? [];
   const siteState = () => props.siteState ?? { categories: 0, posts: 0, tags: 0 };
 
-  const t = getT(currentLocale);
+  const activeLocale = () => props.locale ?? currentLocale;
+  const t = () => getT(activeLocale());
 
   const [activePanel, setActivePanel] = createSignal<PanelType>("overview");
   const [sidebarElement, setSidebarElement] = createSignal<HTMLElement | null>(null);
@@ -69,7 +72,7 @@ function Sidebar(props: SidebarProps) {
     if (effectiveToc().length > 0) {
       availablePanels.push({
         id: "contents",
-        title: t("sidebar.panels.contents"),
+        title: t()("sidebar.panels.contents"),
         hasContent: true,
       });
     }
@@ -77,14 +80,14 @@ function Sidebar(props: SidebarProps) {
     if (props.relatedPosts && props.relatedPosts.length > 0) {
       availablePanels.push({
         id: "related",
-        title: t("sidebar.panels.related"),
+        title: t()("sidebar.panels.related"),
         hasContent: true,
       });
     }
 
     availablePanels.push({
       id: "overview",
-      title: t("sidebar.panels.overview"),
+      title: t()("sidebar.panels.overview"),
       hasContent: true,
     });
 
@@ -180,12 +183,14 @@ function Sidebar(props: SidebarProps) {
                         siteState={siteState()}
                         config={config()}
                         menuSource={menuSource()}
+                        locale={props.locale}
                         avatarImage={props.children}
                       />
                     ) : panel.id === "related" ? (
                       <SidebarRelated
                         posts={props.relatedPosts ?? []}
                         currentSlug={props.currentSlug}
+                        locale={props.locale}
                       />
                     ) : panel.id === "contents" ? (
                       <SidebarContents
@@ -201,6 +206,7 @@ function Sidebar(props: SidebarProps) {
 
           <SidebarQuick
             navigation={props.navigation ?? {}}
+            locale={props.locale}
             isVisible={isAffix() || sidebarOpen()}
           />
         </div>

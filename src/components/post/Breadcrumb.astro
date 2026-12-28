@@ -1,5 +1,7 @@
 ---
-import { currentLocale, getT } from "@/i18n";
+import { getT } from "@/i18n";
+import { localePath, resolveSiteLocaleFromPath } from "@/toolkit/i18n/paths";
+import { toCategoryHref } from "@/toolkit/posts/url";
 
 interface Props {
   categories?: string[];
@@ -7,13 +9,14 @@ interface Props {
 }
 
 const { categories = [], isHome = true } = Astro.props;
-const t = getT(currentLocale);
+const activeLocale = resolveSiteLocaleFromPath(Astro.url.pathname);
+const t = getT(activeLocale);
 ---
 
 <div class="breadcrumb" itemscope itemtype="https://schema.org/BreadcrumbList">
   <i class="ic i-ri-home-fill"></i>
   <span>
-    <a href="/">{t("common.home")}</a>
+    <a href={localePath("/", activeLocale)}>{t("common.home")}</a>
   </span>
 
   {
@@ -22,7 +25,7 @@ const t = getT(currentLocale);
         <i class="ic i-ri-arrow-right-s-line" />
         {categories.map((cat, index) => {
           const isLast = index === categories.length - 1;
-          const catPath = `/categories/${cat}/`;
+          const catPath = toCategoryHref(cat, activeLocale);
 
           if (isLast && isHome) {
             return (

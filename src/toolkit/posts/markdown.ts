@@ -2,15 +2,20 @@ import { markdownToMdast, mdxToMdast, type MdastNode } from "satteri";
 import { isoContentDate } from "./contentDate";
 import { publicSources } from "./reading";
 import type { Post } from "./types";
-import { toPostHref } from "./url";
 
 type Article = Pick<Post, "id" | "data" | "body" | "filePath">;
 type Format = "markdown" | "code";
 
 export function exportHref(id: string, format: Format = "markdown") {
-  return toPostHref(id)
-    .replace(/^\/posts\//, `/${format}/`)
-    .replace(/\/$/, ".md");
+  const encoded = id
+    .trim()
+    .replace(/^\/+|\/+$/g, "")
+    .replace(/\.mdx?$/i, "")
+    .split("/")
+    .filter(Boolean)
+    .map((segment) => encodeURIComponent(segment))
+    .join("/");
+  return `/${format}/${encoded}.md`;
 }
 
 function fence(value: string, length: number) {

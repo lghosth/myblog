@@ -1,23 +1,35 @@
 ---
+import type { ImageMetadata } from "astro";
+import type { SiteLocale } from "@/toolkit/i18n/paths";
 import Layout from "./Layout.astro";
 
 interface Props {
   pageTitle: string;
   description: string;
+  locale?: SiteLocale;
+  pageCover?: ImageMetadata | string;
 }
 
-const { pageTitle, description } = Astro.props;
-const links = [
-  ["/series/", "专题目录"],
-  ["/til/", "TIL 短笔记"],
-  ["/projects/", "项目"],
-  ["/uses/", "Uses 工具"],
-];
+const { pageTitle, description, locale = "zh-CN", pageCover } = Astro.props;
+const links =
+  locale === "en"
+    ? [
+        ["/en/series/", "Series"],
+        ["/en/archives/", "Archives"],
+        ["/en/categories/", "Categories"],
+        ["/en/tags/", "Tags"],
+      ]
+    : [
+        ["/series/", "专题目录"],
+        ["/til/", "TIL 短笔记"],
+        ["/projects/", "项目"],
+        ["/uses/", "Uses 工具"],
+      ];
 ---
 
-<Layout pageTitle={pageTitle} description={description}>
+<Layout pageTitle={pageTitle} description={description} locale={locale} pageCover={pageCover}>
   <div class="wrap reading-page">
-    <nav aria-label="专题与工具">
+    <nav aria-label={locale === "en" ? "Series and archives" : "专题与工具"}>
       {links.map(([href, label]) => (
         <a href={href} aria-current={Astro.url.pathname === href ? "page" : undefined}>{label}</a>
       ))}

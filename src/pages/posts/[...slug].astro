@@ -49,9 +49,10 @@ import "@/styles/spoiler.css";
 
 // 加密文章内容组件
 import EncryptedPostContent from "@/components/encrypted/EncryptedPost";
+import { filterPostsByLocale } from "@/toolkit/i18n/paths";
 
 export async function getStaticPaths() {
-  const posts = await getCollection("posts");
+  const posts = filterPostsByLocale(await getCollection("posts"), "zh-CN");
   const sortedPosts = posts
     .filter((post) => !post.data.draft)
     .toSorted((a, b) => b.data.date.getTime() - a.data.date.getTime());

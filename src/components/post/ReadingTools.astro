@@ -2,6 +2,7 @@
 import { getCollection } from "astro:content";
 import themeConfig from "@/theme.config";
 import { cleanMarkdown, exportHref } from "@/toolkit/posts/markdown";
+import { resolveSiteLocaleFromPath } from "@/toolkit/i18n/paths";
 import { publicSources } from "@/toolkit/posts/reading";
 import { postRecommendations } from "@/toolkit/posts/postRecommendations";
 import type { Post } from "@/toolkit/posts/types";
@@ -13,7 +14,9 @@ interface Props {
 }
 
 const { post } = Astro.props;
-const sources = publicSources(await getCollection("posts"));
+const activeLocale = resolveSiteLocaleFromPath(Astro.url.pathname);
+const isEnglish = activeLocale === "en";
+const sources = publicSources(await getCollection("posts"), activeLocale);
 const source = sources.get(post.id);
 if (!source || post.data.encrypted || post.data.draft) return null;
 const ids = new Set(sources.keys());
@@ -32,17 +35,17 @@ const related = localCards ? postRecommendations(post, ids).map(item => ({
 })) : [];
 ---
 
-<aside class="reading-tools" aria-label="阅读工具" data-pagefind-ignore>
+<aside class="reading-tools" aria-label={isEnglish ? "Reading tools" : "阅读工具"} data-pagefind-ignore>
   {guide && (
     <details class="reading-guide">
-      <summary>阅读指南</summary>
-      {localCards && <AiSummaryCard local title="摘要" summary={post.data.summary} />}
+      <summary>{isEnglish ? "Reading Guide" : "阅读指南"}</summary>
+      {localCards && <AiSummaryCard local title={isEnglish ? "Summary" : "摘要"} summary={post.data.summary} />}
       <p>{guide.advice}</p>
-      <strong>文章要点</strong>
+      <strong>{isEnglish ? "Key Takeaways" : "文章要点"}</strong>
       <ul>{guide.points.map(point => <li>{point}</li>)}</ul>
       {Object.keys(guide.terms).length > 0 && (
         <>
-          <strong>术语</strong>
+          <strong>{isEnglish ? "Glossary" : "术语"}</strong>
           <dl>{Object.entries(guide.terms).map(([term, meaning]) => (
             <div><dt>{term}</dt><dd>{meaning}</dd></div>
           ))}</dl>
@@ -50,29 +53,29 @@ const related = localCards ? postRecommendations(post, ids).map(item => ({
       )}
       {!!guide.checklist?.length && (
         <fieldset>
-          <legend>实践清单</legend>
+          <legend>{isEnglish ? "Checklist" : "实践清单"}</legend>
           {guide.checklist.map(step => <label><input type="checkbox" />{step}</label>)}
         </fieldset>
       )}
-      <AiSimilarPosts local title="延伸阅读" posts={related} />
+      <AiSimilarPosts local title={isEnglish ? "Further Reading" : "延伸阅读"} posts={related} />
     </details>
   )}
   <details class="reading-exports">
-    <summary>导出与复制</summary>
+    <summary>{isEnglish ? "Export & Copy" : "导出与复制"}</summary>
     <div class="reading-actions">
-      <a href={markdown} data-astro-reload data-astro-prefetch="false">查看 Markdown</a>
-      <a href={markdown} download data-astro-prefetch="false">下载 Markdown</a>
-      <button type="button" data-copy={markdown}>复制 Markdown</button>
-      <button type="button" data-copy={markdown} data-prompt>复制阅读提示词与全文</button>
+      <a href={markdown} data-astro-reload data-astro-prefetch="false">{isEnglish ? "View Markdown" : "查看 Markdown"}</a>
+      <a href={markdown} download data-astro-prefetch="false">{isEnglish ? "Download Markdown" : "下载 Markdown"}</a>
+      <button type="button" data-copy={markdown}>{isEnglish ? "Copy Markdown" : "复制 Markdown"}</button>
+      <button type="button" data-copy={markdown} data-prompt>{isEnglish ? "Copy Prompt & Full Text" : "复制阅读提示词与全文"}</button>
       {count > 0 && <>
-        <a href={code} data-astro-reload data-astro-prefetch="false">代码汇总（{count}）</a>
-        <button type="button" data-copy={code}>复制全部代码</button>
+        <a href={code} data-astro-reload data-astro-prefetch="false">{isEnglish ? `Code Snippets (${count})` : `代码汇总（${count}）`}</a>
+        <button type="button" data-copy={code}>{isEnglish ? "Copy All Code" : "复制全部代码"}</button>
       </>}
-      <a href="/llms.txt" data-astro-reload data-astro-prefetch="false">文章索引</a>
+      <a href="/llms.txt" data-astro-reload data-astro-prefetch="false">{isEnglish ? "Post Index (llms.txt)" : "文章索引"}</a>
     </div>
-    <small>只在本机复制，不会自动发送内容。</small>
+    <small>{isEnglish ? "Copied locally only; nothing is sent externally." : "只在本机复制，不会自动发送内容。"}</small>
     <div role="status"></div>
-    <textarea hidden readonly aria-label="手动复制内容" rows="6"></textarea>
+    <textarea hidden readonly aria-label={isEnglish ? "Manual copy fallback" : "手动复制内容"} rows="6"></textarea>
   </details>
 </aside>
 

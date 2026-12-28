@@ -1,0 +1,52 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import Breadcrumb from "@/components/post/Breadcrumb.astro";
+import PostHeader from "@/components/post/PostHeader.astro";
+import PostFooter from "@/components/post/PostFooter.astro";
+import themeConfig from "@/theme.config";
+import "@/styles/post.css";
+
+const title = "About";
+const description = "About Charol's Blog — English edition covering AI agent runtimes, LLM systems, and engineering workflows.";
+const publishDate = new Date("2026-12-28T00:00:00Z");
+const postPath = "/en/about/";
+const permalink = import.meta.env.SITE
+  ? new URL(postPath, import.meta.env.SITE).toString()
+  : postPath;
+const author = themeConfig.sidebar?.author || "Charol";
+const siteName = themeConfig.siteName || "Charol's Blog";
+---
+
+<Layout locale="en" pageTitle={title} description={description}>
+  <div class="article wrap">
+    <Breadcrumb isHome={false} />
+
+    <article itemscope itemtype="http://schema.org/Article" class="post block" data-pagefind-body lang="en">
+      <link itemprop="mainEntityOfPage" href={permalink} />
+      <PostHeader title={title} date={publishDate} />
+
+      <div class="body md" itemprop="articleBody">
+        <p>
+          Welcome to the English edition of <strong>{siteName}</strong>. Here I share technical
+          surveys, engineering notes, and deep dives into AI agent runtimes, LLM serving systems,
+          and developer workflows.
+        </p>
+        <p>
+          English translations are published progressively alongside the Chinese edition. You can
+          start with the <a href="/en/series/agent-runtime/">Agent Runtime Systems series</a>,
+          browse the <a href="/en/archives/">archives</a>, or switch back to the{" "}
+          <a href="/about/">Chinese edition</a> anytime using the language toggle in the top bar.
+        </p>
+      </div>
+
+      <PostFooter
+        permalink={permalink}
+        title={title}
+        author={author}
+        siteName={siteName}
+        showCopyright={true}
+        showReward={false}
+      />
+    </article>
+  </div>
+</Layout>

@@ -1,0 +1,80 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import { getCollection } from "astro:content";
+import {
+  formatCategories,
+  collectCategories,
+  type Category,
+} from "@/toolkit/posts/formatCategories";
+import { toCategoryHref } from "@/toolkit/posts/url";
+import { getT } from "@/i18n";
+import { filterPostsByLocale } from "@/toolkit/i18n/paths";
+import "@/styles/collapse.css";
+
+const t = getT("en");
+const allPosts = filterPostsByLocale(await getCollection("posts"), "en");
+const publishedPosts = allPosts.filter((post) => !post.data.draft);
+
+const hierarchicalCategories = formatCategories(collectCategories(publishedPosts), { depth: 3 });
+
+type CategoryWithChildren = Category & { children?: CategoryWithChildren[] };
+---
+
+<Layout locale="en" pageTitle={t("category.title")}>
+  <div class="wrap">
+    <div class="timeline">
+      {
+        hierarchicalCategories.map((cat: CategoryWithChildren) => (
+          <div>
+            <h2 class="item header">
+              <a href={toCategoryHref(cat.name, "en")} itemprop="url">
+                {cat.name}
+              </a>
+              <small>( {cat.length} )</small>
+            </h2>
+
+            {cat.children &&
+              cat.children.map((child: CategoryWithChildren) => (
+                <>
+                  <h3 class="item section">
+                    <a href={toCategoryHref(child.name, "en")} itemprop="url">
+                      {child.name}
+                    </a>
+                    <small>( {child.length} )</small>
+                  </h3>
+
+                  {child.children &&
+                    child.children.map((grandchild: CategoryWithChildren) => (
+                      <div class="item normal">
+                        <div class="title">
+                          <a href={toCategoryHref(grandchild.name, "en")} itemprop="url">
+                            {grandchild.name}
+                          </a>
+                          <small>( {grandchild.length} )</small>
+                        </div>
+                      </div>
+                    ))}
+                </>
+              ))}
+          </div>
+        ))
+      }
+
+      {
+        hierarchicalCategories.length === 0 && (
+          <div class="empty-state">
+            <p>{t("post.noContent")}</p>
+          </div>
+        )
+      }
+    </div>
+  </div>
+</Layout>
+
+<style>
+  .empty-state {
+    text-align: center;
+    padding: 3rem;
+    color: var(--grey-5);
+  }
+</style>

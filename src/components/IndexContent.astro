@@ -7,7 +7,8 @@ import Divider from "./Divider.astro";
 import { transformIndexPosts } from "@/toolkit/posts/transformIndexPosts";
 import { covers, getPostCover } from "./Images.astro";
 import { resolveHeaderCovers } from "@/toolkit/headerCover";
-import { t } from "@/i18n";
+import { getT } from "@/i18n";
+import type { SiteLocale } from "@/toolkit/i18n/paths";
 import themeConfig from "@/theme.config";
 
 interface CategoryItem {
@@ -28,6 +29,7 @@ interface Props {
   stickyPosts?: CollectionEntry<"posts">[];
   categories?: CategoryItem[];
   isFirstPage?: boolean;
+  locale?: SiteLocale;
 }
 
 const {
@@ -35,7 +37,10 @@ const {
   stickyPosts = [],
   categories = [],
   isFirstPage = true,
+  locale = "zh-CN",
 } = Astro.props;
+
+const t = getT(locale);
 
 const coverConfig = themeConfig.cover || {};
 const advancedCarousel = coverConfig.advancedCarousel === true;

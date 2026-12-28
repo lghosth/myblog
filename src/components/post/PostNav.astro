@@ -1,5 +1,7 @@
 ---
-import { currentLocale, getT } from "@/i18n";
+import { getT } from "@/i18n";
+import { resolveSiteLocaleFromPath } from "@/toolkit/i18n/paths";
+import { toPostHref } from "@/toolkit/posts/url";
 import { generateRandomBrightColor } from "@/toolkit/tools/generateRandomBrightColor";
 import { getImage } from "astro:assets";
 import { covers } from "../Images.astro";
@@ -19,7 +21,8 @@ interface Props {
 }
 
 const { prevPost, nextPost, nextGradientCover = false } = Astro.props;
-const t = getT(currentLocale);
+const activeLocale = resolveSiteLocaleFromPath(Astro.url.pathname);
+const t = getT(activeLocale);
 
 // 导航卡片只需缩略图。外部封面仍使用文章配置的链接。
 async function navBackground(post?: NavPost) {
@@ -28,13 +31,24 @@ async function navBackground(post?: NavPost) {
     return `background-image: linear-gradient(to bottom right, ${generateRandomBrightColor()}, ${generateRandomBrightColor()});`;
   }
   const cover = post.cover || defaultCover(post.slug, covers);
-  const url = typeof cover === "string"
-    ? cover
-    : (await getImage({ src: cover, width: Math.min(720, cover.width), format: "webp", quality: 78 })).src;
+  const url =
+    typeof cover === "string"
+      ? cover
+      : (
+          await getImage({
+            src: cover,
+            width: Math.min(720, cover.width),
+            format: "webp",
+            quality: 78,
+          })
+        ).src;
   return `background-image: url(${url});`;
 }
 
-const [prevStyle, nextStyle] = await Promise.all([navBackground(prevPost), navBackground(nextPost)]);
+const [prevStyle, nextStyle] = await Promise.all([
+  navBackground(prevPost),
+  navBackground(nextPost),
+]);
 ---
 
 <div class="post-nav">
@@ -42,7 +56,7 @@ const [prevStyle, nextStyle] = await Promise.all([navBackground(prevPost), navBa
     {
       prevPost && (
         <a
-          href={`/posts/${prevPost.slug}/`}
+          href={toPostHref(prevPost.slug)}
           data-prefetch-post
           itemprop="url"
           rel="prev"
@@ -66,7 +80,7 @@ const [prevStyle, nextStyle] = await Promise.all([navBackground(prevPost), navBa
     {
       nextPost && (
         <a
-          href={`/posts/${nextPost.slug}/`}
+          href={toPostHref(nextPost.slug)}
           data-prefetch-post
           itemprop="url"
           rel="next"

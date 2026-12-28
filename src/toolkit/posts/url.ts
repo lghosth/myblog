@@ -1,3 +1,10 @@
+import {
+  getPostLocale,
+  localePath,
+  stripPostLocalePrefix,
+  type SiteLocale,
+} from "@/toolkit/i18n/paths";
+
 function trimSlashes(input: string): string {
   return input.replace(/^\/+/g, "").replace(/\/+$/g, "");
 }
@@ -28,24 +35,28 @@ export function toTagSlug(name: string): string {
     .replaceAll(/^-|-$/g, "");
 }
 
-export function toTagHref(name: string): string {
+export function toTagHref(name: string, locale: SiteLocale = "zh-CN"): string {
   const slug = toTagSlug(name);
-  return slug ? `/tags/${encodeURIComponent(slug)}/` : "/tags/";
+  const path = slug ? `/tags/${encodeURIComponent(slug)}/` : "/tags/";
+  return localePath(path, locale);
 }
 
-export function toCategoryHref(name: string): string {
+export function toCategoryHref(name: string, locale: SiteLocale = "zh-CN"): string {
   const normalized = (name || "").trim();
-  return normalized ? `/categories/${encodeURIComponent(normalized)}/` : "/categories/";
+  const path = normalized ? `/categories/${encodeURIComponent(normalized)}/` : "/categories/";
+  return localePath(path, locale);
 }
 
-export function toPostHref(idOrSlug: string): string {
-  const normalized = trimSlashes(removeMarkdownExtension((idOrSlug || "").trim()));
+export function toPostHref(idOrSlug: string, locale?: SiteLocale): string {
+  const raw = trimSlashes(removeMarkdownExtension((idOrSlug || "").trim()));
+  const resolvedLocale = locale ?? getPostLocale(raw);
+  const normalized = stripPostLocalePrefix(raw);
 
   if (!normalized) {
-    return "/posts/";
+    return localePath("/posts/", resolvedLocale);
   }
 
-  return `/posts/${encodePathSegments(normalized)}/`;
+  return localePath(`/posts/${encodePathSegments(normalized)}/`, resolvedLocale);
 }
 
 export function toShareImageHref(id: string): string {

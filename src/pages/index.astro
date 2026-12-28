@@ -4,9 +4,10 @@ import IndexContent from "../components/IndexContent.astro";
 import Pagination from "../components/Pagination.astro";
 import { getCollection } from "astro:content";
 import themeConfig from "@/theme.config";
+import { filterPostsByLocale } from "@/toolkit/i18n/paths";
 
-// Fetch all posts
-const allPosts = await getCollection("posts");
+// Fetch Chinese posts only
+const allPosts = filterPostsByLocale(await getCollection("posts"), "zh-CN");
 
 // Filter out drafts
 const publishedPosts = allPosts.filter((post) => !post.data.draft);

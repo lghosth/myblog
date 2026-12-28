@@ -20,10 +20,17 @@ export function resolveFolderCategories(filePath: string, postsBasePath: string)
     return [];
   }
 
-  return directory
+  const segments = directory
     .split(pathParser.sep)
     .map((segment) => segment.trim())
     .filter(Boolean);
+
+  // 英文镜像目录 src/posts/en/... 不把 "en" 当作分类名
+  if (segments[0]?.toLowerCase() === "en") {
+    return segments.slice(1);
+  }
+
+  return segments;
 }
 
 export function normalizeFolderCategories(

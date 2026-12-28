@@ -4,9 +4,10 @@ import { topics } from "@/content/reading";
 import ReadingLayout from "@/layouts/ReadingLayout.astro";
 import { buildSeries, publicSources } from "@/toolkit/posts/reading";
 import { isoContentDate } from "@/toolkit/posts/contentDate";
+import { resolveFixedCover } from "@/components/Images.astro";
 
 export async function getStaticPaths() {
-  const series = buildSeries(publicSources(await getCollection("posts")), topics);
+  const series = buildSeries(publicSources(await getCollection("posts"), "zh-CN"), topics, "zh-CN");
   return series.map(topic => ({ params: { slug: topic.slug }, props: { topic } }));
 }
 
@@ -14,9 +15,10 @@ interface Props {
   topic: ReturnType<typeof buildSeries>[number];
 }
 const { topic } = Astro.props;
+const topicCover = topic.slug === "agent-runtime" ? resolveFixedCover("agent-runtime-cover") : undefined;
 ---
 
-<ReadingLayout pageTitle={topic.title} description={topic.description}>
+<ReadingLayout pageTitle={topic.title} description={topic.description} pageCover={topicCover}>
   <ol aria-label="系列文章">
     {topic.posts.map((post, index) => (
       <li>

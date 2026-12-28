@@ -8,10 +8,11 @@ import {
 } from "@/toolkit/posts/tags";
 import { toCategoryHref, toPostHref } from "@/toolkit/posts/url";
 import { t } from "@/i18n";
+import { filterPostsByLocale } from "@/toolkit/i18n/paths";
 import "../../styles/collapse.css";
 
 export async function getStaticPaths() {
-  const allPosts = await getCollection("posts");
+  const allPosts = filterPostsByLocale(await getCollection("posts"), "zh-CN");
   const publishedPosts = allPosts.filter((post) => !post.data.draft);
   const canonicalTags = buildCanonicalTags(publishedPosts);
 
@@ -31,8 +32,8 @@ interface Props {
 
 const { slug, displayName } = Astro.props;
 
-// Get all published posts
-const allPosts = await getCollection("posts");
+// Get all published Chinese posts
+const allPosts = filterPostsByLocale(await getCollection("posts"), "zh-CN");
 const publishedPosts = allPosts.filter((post) => !post.data.draft);
 
 // Filter posts that have this tag

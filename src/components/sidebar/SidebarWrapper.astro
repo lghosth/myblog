@@ -1,7 +1,8 @@
 ---
 import { Image } from "astro:assets";
 import Sidebar from "./Sidebar";
-import { currentLocale, getT } from "@/i18n";
+import { getT } from "@/i18n";
+import { resolveSiteLocaleFromPath } from "@/toolkit/i18n/paths";
 import type { NavItemType } from "../navbar/NavTypes";
 import type {
   TocItem,
@@ -43,7 +44,8 @@ const {
   },
 } = Astro.props;
 
-const t = getT(currentLocale);
+const activeLocale = resolveSiteLocaleFromPath(Astro.url.pathname);
+const t = getT(activeLocale);
 const authorLabel = config.author || t("post.author");
 ---
 
@@ -55,6 +57,7 @@ const authorLabel = config.author || t("post.author");
   currentSlug={currentSlug}
   navigation={navigation}
   siteState={siteState}
+  locale={activeLocale}
   client:load
 >
   {
