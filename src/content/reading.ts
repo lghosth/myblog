@@ -3,12 +3,35 @@ const terminal = "ai-coding-workflow-terminal-tmux";
 const extensions = "ai-coding-workflow-pi-herdr";
 const longHorizon = "ai-coding-workflow-long-horizon-acp";
 
+const agentRuntime01 = "agent-runtime/01-from-tokens-to-makespan";
+const agentRuntime02 = "agent-runtime/02-cache-economics-and-hybrid-cliffs";
+const agentRuntime03 = "agent-runtime/03-mcp-disclosure-and-behavioral-costs";
+const agentRuntime04 = "agent-runtime/04-agent-native-serving-and-sandboxes";
+const agentRuntime05 = "agent-runtime/05-speculation-and-compilation";
+
 export const topics = [
+  {
+    slug: "agent-runtime",
+    title: "Agent 运行时系统加速",
+    description:
+      "从单步 tokens/s 转向任务总墙钟：沿 Prefix Caching 经济学、MCP 工具披露与行为代价、Agent-Native Serving 与高密度沙箱，一直拆解到动作投机与编译消除循环。",
+    en: {
+      title: "Agent Runtime Systems",
+      description:
+        "From single-request tokens/s to end-to-end task makespan: a five-part survey covering prefix cache economics, MCP tool disclosure and behavioral costs, agent-native serving, millisecond sandboxes, and speculative execution.",
+    },
+    ids: [agentRuntime01, agentRuntime02, agentRuntime03, agentRuntime04, agentRuntime05],
+  },
   {
     slug: "ai-coding-workflow",
     title: "AI 编程工作流",
     description:
       "先让 tmux 的窗口标签显示每个 AI 会话的状态，再用 pi 扩展和 herdr 管理多个智能体，最后过渡到多会话控制面与工作流编排。",
+    en: {
+      title: "AI Coding Workflows",
+      description:
+        "Tracking AI CLI sessions in tmux status bars, scaling multi-agent panes with pi extensions and herdr, and orchestrating long-horizon tasks.",
+    },
     ids: [terminal, extensions, longHorizon],
   },
 ];
